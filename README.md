@@ -1,0 +1,99 @@
+# Sudo Render · CI4321 · Fase 02
+
+Campo de tiro en TypeScript y WebGL2 con FixedFunction 1.2.
+
+## Integrantes
+
+- Baudilio Velasquez
+- Luis Isea
+
+## Ejecución
+
+Requiere Node.js 20.19 o posterior en la rama 20, o Node.js 22.12 o posterior, npm y un navegador con WebGL2.
+
+```bash
+git clone https://github.com/baudiliovm/sudo_render_fase02_ci4321.git
+cd sudo_render_fase02_ci4321
+npm ci
+npm run dev
+```
+
+Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build`. Para revisar el resultado compilado, usa `npm run preview`.
+
+## Controles
+
+| Tecla           | Acción                                                                  |
+| --------------- | ----------------------------------------------------------------------- |
+| `W` / `S`       | Avanzar y retroceder; en primera persona siguen la dirección de la mira |
+| `A` / `D`       | Girar el chasis                                                         |
+| `←` / `→`       | Girar la torreta                                                        |
+| `↑` / `↓`       | Cambiar la elevación del cañón                                          |
+| `1` / `2` / `3` | Seleccionar el nivel de fuerza                                          |
+| `Espacio`       | Disparar cuando la bala está disponible                                 |
+| `R`             | Reiniciar la partida manteniendo la dificultad actual                   |
+| `C`             | Alternar cámara de tercera persona, cenital y primera persona           |
+| `V`             | Cambiar el color del metal del tanque                                   |
+| `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo                             |
+
+El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco, un sólido o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. Normal usa una semilla fija. En Difícil y Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Además se añadieron tanques estacionados de dos bandos sugeridos por color, blancos esféricos con acabado metálico y un pequeño easter egg modelado con primitivas como homenaje a Hornet. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas, muros y tanques estacionados son sólidos para el chasis, la torreta, el cañón y los proyectiles del jugador. Los trazadores ambientales no interactúan con la partida. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
+
+## Verificación
+
+```bash
+npm test
+```
+
+Ejecuta todas las pruebas: FPS, estado y controles del juego, colisiones, generación procedural, frustum y geometría de la escena. Los archivos `scripts/verify-*.cjs` también se pueden ejecutar individualmente con Node.
+
+Para ejecutar únicamente las pruebas que comparan velocidades de simulación:
+
+```bash
+npm run test:fps
+```
+
+Esta prueba simula 30 y 144 FPS para comprobar los disparos en las tres dificultades y los impactos contra sólidos y drones en movimiento. No mide el FPS real del navegador.
+
+## Implementación
+
+- Las matrices del tanque se componen en orden chasis → torreta → cañón → boca. El disparo conserva la posición y velocidad iniciales en el mundo.
+- La cámara de tercera persona sigue el chasis, la cenital usa proyección ortográfica y la del cañón toma sus ejes locales. El HUD se dibuja con el atlas de glifos y una segunda proyección ortográfica, sin HTML para los indicadores.
+- El cielo es una esfera texturizada sin iluminación, centrada en la cámara y dibujada sin escritura de profundidad. El terreno usa repetición UV y las superficies 3D usan mipmaps. Las mallas se suben una vez y los modelos de obstáculos se preparan al iniciar.
+- La colisión usa una AABB conservadora del chasis rotado; si una posición candidata se solapa con un obstáculo procedural, se rechaza ese componente del desplazamiento. Los subpasos reducen el riesgo de atravesar objetos con un frame lento. La torreta tiene su propia AABB y el cañón se comprueba mediante un segmento con margen de radio frente a las AABB de los sólidos; también se comprueba la rotación y la elevación. Los proyectiles comprueban las AABB de los sólidos ampliadas por su radio; intersectamos intervalos temporales lineales en X/Z y cuadráticos en Y para elegir el primer impacto entre blanco, sólido y suelo. La aproximación es conservadora en las esquinas.
+- En el borde se comprueba el centro del tanque. Si sale del rectángulo del suelo, conserva su velocidad horizontal y cae con gravedad hasta reiniciar la partida.
+
+## Video de defensa
+
+El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, las texturas, los billboards, las colisiones y la caída. Duración exigida: de 5 a 10 minutos.
+
+## Referencias
+
+- FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
+- El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
+- El atlas de glifos y los iconos del HUD son recursos del proyecto.
+- Obstáculos: `Synth-Wood_13-256x256.png` y `Synth-Stone_14-256x256.png`, del paquete Synthetic Texture Pack (CC0 1.0).
+- Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
+- Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
+- Cielo diurno: `skybox-day.png`, [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.
+
+- La disposición del campo se genera con una semilla reproducible por dificultad. Para poblar el escenario usamos ruido interpolado en 2D para modular densidades y un muestreo por rechazo con separación mínima, lo que evita distribuciones demasiado arbitrarias y mantiene una zona libre alrededor del punto de inicio y de las líneas de tiro.
+- Los blancos mantienen la forma esférica original, con acabado metálico, y el escenario incorpora tanques decorativos reutilizando la misma jerarquía del tanque principal. Los disparos de los bandos son trazadores visuales independientes del estado de la partida. El homenaje a Hornet se construyó con primitivas básicas del proyecto, sin recurrir a imágenes externas ni a un sprite 2D.
+
+## Rendimiento y diagnóstico
+
+El frustum culling descarta mallas 3D completamente fuera de las seis caras del volumen de visión; no afecta la física ni el HUD. Se reutilizan las matrices de la interfaz mientras sus datos no cambian. FixedFunction no se modifica: la opción `?debug=1` activa las validaciones por dibujo para verificar la consola; el modo normal realiza una comprobación periódica de errores GL.
+
+Para medir durante movimiento continuo, abrir `/?perf=1` y observar los mensajes de consola cada dos segundos. `rafFPS` es la frecuencia de callbacks, `renderedFPS` son los renders efectivos (puede bajar al estar quieto), `drawsPerRender` y `culledPerRender` cuentan dibujos y descartes, `cpuMsPerTick` mide tiempo de CPU de la lógica y envío de comandos, no tiempo de GPU. Comparar `/?perf=1&cull=0` en la misma cámara y trayectoria. Si la carga de píxeles es alta, `/?scale=0.75&perf=1` reduce la resolución interna sin cambiar el tamaño lógico del HUD.
+
+## Niveles ampliados
+
+Normal conserva los blancos originales. Difícil hereda la oscilación lateral del antiguo Extremo, con posiciones iniciales más separadas y un escenario nuevo al reiniciar. Extremo utiliza puntos de paso reproducibles por semilla, con desplazamiento horizontal en X y Z, velocidad variable mediante una deformación temporal monótona, reloj de movimiento 2,4 veces más rápido, cambios de dirección y pausas ocasionales de unos 0,04 a 0,08 segundos dentro de los trayectos. El mismo cálculo temporal se utiliza al dibujar los objetivos y al detectar impactos. `R` mantiene el nivel seleccionado.
+
+Los niveles superiores seleccionan obstáculos mediante un conjunto de candidatos con puntuación: proximidad al blanco, posición delante de él, alineación y variación por ruido. Se reservan las zonas de movimiento de los blancos, el inicio, las filas de tanques y el homenaje. En Difícil dos de los diez obstáculos y en Extremo cuatro de los doce son drones de reconocimiento en vuelo oscilante suave, modelados con cajas y cuatro rotores cilíndricos, reutilizando la textura metálica. La AABB se traslada junto con cada dron: el tanque puede pasar por debajo incluso con el cañón elevado, y un proyectil que toque su volumen se bloquea. Se reserva todo el recorrido de los drones al generar el terreno. Los impactos contra drones se calculan con tramos de movimiento relativo a 240 Hz o más, independientes del ritmo de renderizado. La AABB es conservadora e incluye los huecos entre las piezas del dron. Las matrices de los drones se almacenan en caché y solo se modifica su traslación por fotograma; no se animan los rotores. La separación de los sólidos facilita rutas alternativas, aunque no constituye una prueba formal de alcanzabilidad de todos los blancos para cualquier semilla.
+
+## SHAW vs. KWEH
+
+Un homenaje no oficial a Hollow Knight y Final Fantasy: dos facciones se enfrentan al fondo del campo de tiro. Hornet comanda la izquierda y Chocobo la derecha, identificados por estandartes con una máscara y un cristal geométricos. El jugador es un participante neutral que debe acertar a los tres blancos. Ambos comandantes son decorativos, se construyen con primitivas propias y tienen espacios reservados en la generación procedural.
+
+Los tres tanques de la izquierda llevan armadura oscura, detalles carmesí y máscaras de marfil inspiradas en Hollow Knight. Los tres de la derecha llevan blindaje bronce/dorado y cristales celestes inspirados en Magitek de Final Fantasy. Son variantes visuales de la misma jerarquía chasis–torreta–cañón: conservan los colisionadores, las posiciones y los disparos ambientales. Las matrices de sus piezas se preparan una sola vez por escenario. El tanque del jugador conserva su apariencia y el selector de color `V`.
+
+El tanque del jugador comienza con un camuflaje urbano original rojo, gris y negro, dibujado en SVG y cargado como textura una sola vez. `V` alterna entre ese camuflaje y los cuatro acabados anteriores sobre metal neutral. Los tanques del Vacío tienen cuernos cónicos curvados de pocos polígonos; su colisionador de torreta incluye la nueva altura.

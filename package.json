@@ -1,0 +1,21 @@
+{
+  "name": "sudo-render-fase02-ci4321",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test scripts/verify-fps.cjs scripts/verify-game.cjs scripts/verify-collision.cjs scripts/verify-procedural.cjs scripts/verify-rendering.cjs scripts/verify-scene.cjs",
+    "test:fps": "node scripts/verify-fps.cjs"
+  },
+  "dependencies": {
+    "gl-matrix": "^3.4.3"
+  },
+  "devDependencies": {
+    "@typescript/typescript6": "^6.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.2"
+  }
+}
