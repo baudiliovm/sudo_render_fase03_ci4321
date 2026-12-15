@@ -82,13 +82,21 @@ export function createRenderer(
   let culled = 0;
   let frames = 0;
   let previousLight = "";
+  let boundTexture: WebGLTexture | null = null;
+  let boundVao: WebGLVertexArrayObject | null = null;
+  // Reused list; depth is evaluated once per visible transparent object.
+  const transparent: { object: SceneObject | null; depth: number }[] = [];
+  const depthCache: { object: SceneObject | null; depth: number }[] = [];
 
   function drawObject(object: SceneObject): void {
     drawCalls++;
     const mesh = meshes[object.mesh];
     if (object.texture) {
       ff.enable(TEXTURE_2D);
-      gl.bindTexture(gl.TEXTURE_2D, object.texture);
+      if (boundTexture !== object.texture) {
+        gl.bindTexture(gl.TEXTURE_2D, object.texture);
+        boundTexture = object.texture;
+      }
       ff.setTextureMatrix(object.textureMatrix ?? fullTexture);
     } else {
       ff.disable(TEXTURE_2D);
@@ -109,7 +117,10 @@ export function createRenderer(
         shininess: 16,
       });
     }
-    gl.bindVertexArray(mesh.vao);
+    if (boundVao !== mesh.vao) {
+      gl.bindVertexArray(mesh.vao);
+      boundVao = mesh.vao;
+    }
     ff.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
   }
 
@@ -173,6 +184,9 @@ export function createRenderer(
     ): { drawCalls: number; culled: number } {
       drawCalls = 0;
       culled = 0;
+      boundTexture = null;
+      boundVao = null;
+      transparent.length = 0;
       const planes = culling
         ? extractFrustum(
             mat4.multiply(viewProjection, camera.projection, camera.view),
@@ -203,25 +217,29 @@ export function createRenderer(
       gl.enable(gl.CULL_FACE);
       gl.depthMask(true);
       gl.enable(gl.DEPTH_TEST);
-      const transparent: SceneObject[] = [];
+      const { view } = camera;
       for (const object of objects) {
         if (object.sky) continue;
         if (planes && !visibleInFrustum(object, planes)) {
           culled++;
           continue;
         }
-        if (object.transparent) transparent.push(object);
-        else drawObject(object);
+        if (object.transparent) {
+          const index = transparent.length;
+          const depth = view[2] * object.model[12] + view[6] * object.model[13] + view[10] * object.model[14];
+          let entry = depthCache[index];
+          if (!entry) depthCache[index] = entry = { object, depth };
+          else { entry.object = object; entry.depth = depth; }
+          transparent.push(entry);
+        } else drawObject(object);
       }
 
+      for (let i = transparent.length; i < depthCache.length; i++) depthCache[i].object = null;
       if (transparent.length > 0) {
-        const { view } = camera;
-        const depth = ({ model }: SceneObject) =>
-          view[2] * model[12] + view[6] * model[13] + view[10] * model[14];
-        transparent.sort((a, b) => depth(a) - depth(b));
+        transparent.sort((a, b) => a.depth - b.depth);
         gl.enable(gl.BLEND);
         gl.depthMask(false);
-        for (const object of transparent) drawObject(object);
+        for (const { object } of transparent) drawObject(object!);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       }

@@ -224,10 +224,11 @@ export function createBattleEffects(random = Math.random, weatherSeed = 0) {
 
   function sampleTrail(trail: Trail, until: number): void {
     let time = trail.nextSample / TRAIL_HZ;
-    while (time <= until) {
+    while (time <= until + 1e-10) {
       system.emit(TRAIL, {
-        position: projectilePosition(trail.projectile, time),
+        position: projectilePosition(trail.projectile, Math.min(time, until)),
         velocity: [0, 0, 0],
+        initialAge: Math.max(0, until - time),
       });
       time = ++trail.nextSample / TRAIL_HZ;
     }

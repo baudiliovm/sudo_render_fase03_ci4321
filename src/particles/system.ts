@@ -40,6 +40,8 @@ export interface ParticleSpawn {
   orbit?: Orbit;
   steering?: KinematicSteering;
   flutterPhase?: number;
+  /** Age at emission for stationary samples taken earlier in a frame. */
+  initialAge?: number;
 }
 
 export interface Particle {
@@ -82,30 +84,58 @@ function createSlot(): Slot {
 }
 
 export function createParticleSystem(random = Math.random) {
-  const pools = FAMILIES.map((family) => ({
-    family,
-    slots: Array.from({ length: family === "weather" ? 128 : CAPACITY }, createSlot),
-  }));
+  const pools = FAMILIES.map((family) => {
+    const slots = Array.from({ length: family === "weather" ? 128 : CAPACITY }, createSlot);
+    return {
+      slots,
+      // Keep indices sorted to preserve the previous slot visitation order.
+      used: [] as number[],
+      free: slots.map((_, i) => slots.length - 1 - i),
+    };
+  });
+  const byFamily = new Map(FAMILIES.map((family, i) => [family, pools[i]]));
+  function release(slot: Slot): void {
+    slot.preset = null;
+    slot.orbit = undefined;
+    slot.steering = undefined;
+    slot.flutterPhase = undefined;
+  }
+  function insertSorted(list: number[], index: number, descending = false): void {
+    let low = 0, high = list.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (descending ? list[mid] > index : list[mid] < index) low = mid + 1;
+      else high = mid;
+    }
+    list.splice(low, 0, index);
+  }
   let remainder = 0;
   let active = 0;
   const sample = ([min, max]: Range) => min + (max - min) * random();
 
   return {
     emit(preset: ParticlePreset, spawn: ParticleSpawn): void {
-      const pool = pools.find(({ family }) => family === preset.family)!;
-      const slot = pool.slots.find((candidate) => candidate.preset === null);
-      if (!slot) return;
+      const pool = byFamily.get(preset.family)!;
+      const index = pool.free.pop();
+      if (index === undefined) return;
+      const slot = pool.slots[index];
       slot.preset = preset;
       vec3.copy(slot.position, spawn.position);
       vec3.copy(slot.velocity, spawn.velocity);
       slot.orbit = spawn.orbit;
       slot.steering = spawn.steering;
       slot.flutterPhase = spawn.flutterPhase;
-      slot.age = 0;
+      slot.age = Math.max(0, spawn.initialAge ?? 0);
       slot.lifetime = sample(preset.lifetime);
       slot.initialSize = sample(preset.size);
       slot.angle = random() * Math.PI * 2;
       slot.spin = sample(preset.spin);
+      if (slot.age >= slot.lifetime) {
+        release(slot);
+        pool.free.push(index);
+        return;
+      }
+      insertSorted(pool.used, index);
       active++;
     },
 
@@ -114,16 +144,16 @@ export function createParticleSystem(random = Math.random) {
       remainder += dt;
       while (remainder + 1e-10 >= STEP) {
         remainder = Math.max(0, remainder - STEP);
-        for (const { slots } of pools) {
-          for (const slot of slots) {
-            const preset = slot.preset;
-            if (!preset) continue;
+        for (const { slots, used, free } of pools) {
+          let survivors = 0;
+          for (let i = 0; i < used.length; i++) {
+            const index = used[i];
+            const slot = slots[index];
+            const preset = slot.preset!;
             slot.age += STEP;
             if (slot.age >= slot.lifetime) {
-              slot.preset = null;
-              slot.orbit = undefined;
-              slot.steering = undefined;
-              slot.flutterPhase = undefined;
+              release(slot);
+              insertSorted(free, index, true);
               active--;
               continue;
             }
@@ -146,7 +176,9 @@ export function createParticleSystem(random = Math.random) {
               vec3.rotateY(slot.position, slot.position, center, radiansPerSecond * STEP);
             }
             slot.angle += slot.spin * STEP;
+            used[survivors++] = index;
           }
+          used.length = survivors;
         }
         onStep?.(STEP);
       }
@@ -154,21 +186,17 @@ export function createParticleSystem(random = Math.random) {
     },
 
     forEach(visit: (particle: Particle) => void): void {
-      for (const { slots } of pools) {
-        for (const slot of slots) {
-          if (slot.preset) visit(slot as Slot & { preset: ParticlePreset });
-        }
+      for (const { slots, used } of pools) {
+        for (const index of used) visit(slots[index] as Slot & { preset: ParticlePreset });
       }
     },
 
     clear(): void {
-      for (const { slots } of pools) {
-        for (const slot of slots) {
-          slot.preset = null;
-          slot.orbit = undefined;
-          slot.steering = undefined;
-          slot.flutterPhase = undefined;
-        }
+      for (const { slots, used, free } of pools) {
+        for (const index of used) release(slots[index]);
+        used.length = 0;
+        free.length = 0;
+        for (let i = slots.length - 1; i >= 0; i--) free.push(i);
       }
       active = 0;
       remainder = 0;

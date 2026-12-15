@@ -102,7 +102,7 @@ Esta prueba simula 30 y 144 FPS para comprobar los disparos en las tres dificult
 
 ## Video de defensa
 
-La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro familias (`4`, `5`, `6`, `0`) y un disparo real. Después recorre las tres cámaras con `C` para enseñar los billboards. La explicación técnica cubre el paso fijo, la reutilización de partículas, el instante de impacto y el orden de dibujo de los quads transparentes.
+La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro familias obligatorias (`4`, `5`, `6`, `0`) y un disparo real, y muestra la quinta familia ambiental con `L`. Después recorre las tres cámaras con `C` para enseñar los billboards. La explicación técnica cubre el paso fijo, la reutilización de partículas, el instante de impacto y el orden de dibujo de los quads transparentes.
 
 ## Referencias
 
@@ -119,6 +119,8 @@ La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro famil
 - Los blancos mantienen la forma esférica original, con acabado metálico, y el escenario incorpora tanques decorativos reutilizando la misma jerarquía del tanque principal. Los disparos de los bandos son trazadores visuales independientes del estado de la partida. El homenaje a Hornet se construyó con primitivas básicas del proyecto, sin recurrir a imágenes externas ni a un sprite 2D.
 
 ## Rendimiento y diagnóstico
+
+Los pools mantienen índices activos ordenados y listas de plazas libres: solo se simulan y recorren las partículas vivas, conservando el orden anterior y sin crear slots durante el juego. Las estelas asignan a cada muestra la edad correspondiente al instante de su trayectoria dentro del fotograma; la diferencia temporal residual está acotada por el paso fijo en vuelo continuo. El renderizador reutiliza la lista de transparentes, calcula una profundidad por objeto y evita enlaces de textura/VAO repetidos dentro del render. Se mantiene el orden de mezcla de fondo a frente y no se modifica FixedFunction. Estas mejoras reducen trabajo de CPU, no garantizan una subida específica de FPS ni reducen por sí solas el número de draw calls.
 
 El frustum culling descarta mallas 3D completamente fuera de las seis caras del volumen de visión; no afecta la física ni el HUD. Se reutilizan las matrices de la interfaz mientras sus datos no cambian. FixedFunction no se modifica: la opción `?debug=1` activa las validaciones por dibujo para verificar la consola; el modo normal realiza una comprobación periódica de errores GL.
 
