@@ -52,6 +52,10 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 
 Las cuatro familias comparten un paso de simulación de `1/120 s` y reutilizan hasta 96 partículas por familia. Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
 
+### Interpolaciones no lineales (punto extra)
+
+El tamaño y la opacidad se calculan a partir de la edad normalizada de cada partícula, sin cambiar su trayectoria ni su tiempo de vida. El humo (`5`) crece con **Quad Out**, `1 - (1 - t)^2`, para expandirse rápido al nacer y más lentamente al final. Su opacidad y la de las estelas (`6` o un disparo real) usan **Sine In-Out**, `(1 - cos(pi * t)) / 2`, para suavizar la desaparición. El enjambre (`0`) también usa Sine In-Out en su tamaño. Cada preset puede escoger ambas curvas de forma independiente; los que no especifican una conservan la interpolación lineal. Las funciones usan únicamente Math.
+
 Los billboards esféricos se orientan hacia el ojo en las cámaras de perspectiva y hacia el eje de vista en la cámara cenital ortográfica. Los quads usan los mismos shaders de FixedFunction que la escena. Se dibujan de fondo a frente, con prueba de profundidad y sin escribir en el búfer de profundidad. Así, los sólidos ocultan las partículas que quedan detrás. La estela usa el instante de contacto que devuelve el cálculo de colisión para detener la emisión.
 
 ## Verificación

@@ -2,6 +2,7 @@ import { mat4, vec3, type ReadonlyVec3 } from "gl-matrix";
 import type { SceneObject } from "../rendering/types";
 import type { SceneCamera } from "../scene/camera";
 import type { createParticleSystem, ParticleFamily } from "./system";
+import { interpolate } from "./easing";
 
 export type ParticleTextures = Record<ParticleFamily, WebGLTexture>;
 
@@ -72,13 +73,13 @@ export function createParticleRenderer(textures: ParticleTextures) {
         cache[count] = quad;
       }
       const progress = age / lifetime;
-      const size = initialSize * (1 + (preset.endScale - 1) * progress);
+      const size = initialSize * interpolate(1, preset.endScale, progress, preset.sizeEasing);
       transform(quad.model, position, camera, size, size * preset.aspect, angle);
       quad.texture = textures[preset.family];
       quad.color[0] = preset.color[0];
       quad.color[1] = preset.color[1];
       quad.color[2] = preset.color[2];
-      quad.color[3] = preset.color[3] * (1 - progress);
+      quad.color[3] = interpolate(preset.color[3], 0, progress, preset.opacityEasing);
       visible[count++] = quad;
     });
     visible.length = count;

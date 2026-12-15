@@ -1,4 +1,5 @@
 import { vec3, type ReadonlyVec3 } from "gl-matrix";
+import type { EasingCurve } from "./easing";
 
 const STEP = 1 / 120;
 const CAPACITY = 96;
@@ -12,6 +13,8 @@ export interface ParticlePreset {
   lifetime: Range;
   size: Range;
   endScale: number;
+  sizeEasing?: EasingCurve;
+  opacityEasing?: EasingCurve;
   aspect: number;
   color: readonly [number, number, number, number];
   acceleration: ReadonlyVec3;
