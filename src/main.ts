@@ -129,12 +129,12 @@ function frame(now: number): void {
   const cpuStart = measure ? performance.now() : 0;
   const dt = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
+  const particlesChanged = effects.update(dt, state);
   const gameChanged = updateGameState(state, keyboard.read(), dt, effects.onGameEvent);
   let demoChanged = false;
   keyboard.forEachDemo((family) => {
     if (effects.demo(family, state)) demoChanged = true;
   });
-  const particlesChanged = effects.system.advance(dt);
   if (gameChanged || demoChanged || particlesChanged) {
     render();
   }

@@ -20,6 +20,8 @@ const DIFFICULTY_KEYS = new Map<string, Difficulty>([
 const DEMO_KEYS = new Map<string, ParticleFamily>([
   ["Digit4", "sparks"],
   ["Numpad4", "sparks"],
+  ["Digit5", "smoke"],
+  ["Numpad5", "smoke"],
 ]);
 
 const CONTROL_KEYS = new Set([
