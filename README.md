@@ -1,6 +1,6 @@
-# Sudo Render · CI4321 · Fase 02
+# Sudo Render · CI4321 · Fase 03
 
-Campo de tiro en TypeScript y WebGL2 con FixedFunction 1.2.
+Campo de tiro en TypeScript y WebGL2 con cuatro familias de partículas y FixedFunction 1.2.
 
 ## Integrantes
 
@@ -12,8 +12,8 @@ Campo de tiro en TypeScript y WebGL2 con FixedFunction 1.2.
 Requiere Node.js 20.19 o posterior en la rama 20, o Node.js 22.12 o posterior, npm y un navegador con WebGL2.
 
 ```bash
-git clone https://github.com/baudiliovm/sudo_render_fase02_ci4321.git
-cd sudo_render_fase02_ci4321
+git clone https://github.com/baudiliovm/sudo_render_fase03_ci4321.git
+cd sudo_render_fase03_ci4321
 npm ci
 npm run dev
 ```
@@ -34,8 +34,25 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `C`             | Alternar cámara de tercera persona, cenital y primera persona           |
 | `V`             | Cambiar el color del metal del tanque                                   |
 | `7` / `8` / `9` | Elegir dificultad Normal, Difícil o Extremo                             |
+| `4`             | Lanzar una ráfaga de chispas frente al tanque                            |
+| `5`             | Activar o apagar una columna de humo cercana                            |
+| `6`             | Demostrar una estela sin disparar                                        |
+| `0`             | Invocar un enjambre violeta frente al tanque                             |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco, un sólido o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. Normal usa una semilla fija. En Difícil y Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Además se añadieron tanques estacionados de dos bandos sugeridos por color, blancos esféricos con acabado metálico y un pequeño easter egg modelado con primitivas como homenaje a Hornet. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas, muros y tanques estacionados son sólidos para el chasis, la torreta, el cañón y los proyectiles del jugador. Los trazadores ambientales no interactúan con la partida. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
+
+## Partículas
+
+| Familia | Efecto en el campo de tiro |
+| --- | --- |
+| Ráfagas balísticas | Los impactos en blancos, obstáculos y suelo lanzan chispas que caen por gravedad. |
+| Fluidos y gases | Un tanque estacionado emite humo. Cada bocanada asciende, se expande y pierde opacidad. |
+| Estelas ancladas | El proyectil deja partículas azules en posiciones muestreadas de su trayectoria. Las partículas ya emitidas se disipan al concluir el disparo. |
+| Enjambres | Un núcleo violeta con luciérnagas en órbita aparece al acertar el último blanco. |
+
+Las cuatro familias comparten un paso de simulación de `1/120 s` y reutilizan hasta 96 partículas por familia. Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
+
+Los billboards esféricos se orientan hacia el ojo en las cámaras de perspectiva y hacia el eje de vista en la cámara cenital ortográfica. Los quads usan los mismos shaders de FixedFunction que la escena. Se dibujan de fondo a frente, con prueba de profundidad y sin escribir en el búfer de profundidad. Así, los sólidos ocultan las partículas que quedan detrás. La estela usa el instante de contacto que devuelve el cálculo de colisión para detener la emisión.
 
 ## Verificación
 
@@ -43,7 +60,7 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 npm test
 ```
 
-Ejecuta todas las pruebas: FPS, estado y controles del juego, colisiones, generación procedural, frustum y geometría de la escena. Los archivos `scripts/verify-*.cjs` también se pueden ejecutar individualmente con Node.
+Ejecuta las pruebas de FPS, estado y controles del juego, colisiones, generación procedural, frustum, geometría y partículas. Las pruebas de partículas cubren el paso fijo, los límites de emisión, la limpieza al reiniciar, el muestreo hasta el contacto y la orientación del billboard en cada cámara.
 
 Para ejecutar únicamente las pruebas que comparan velocidades de simulación:
 
@@ -63,13 +80,14 @@ Esta prueba simula 30 y 144 FPS para comprobar los disparos en las tres dificult
 
 ## Video de defensa
 
-El video de entrega debe mostrar las tres cámaras, el HUD, el cambio de color, las texturas, los billboards, las colisiones y la caída. Duración exigida: de 5 a 10 minutos.
+La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro familias (`4`, `5`, `6`, `0`) y un disparo real. Después recorre las tres cámaras con `C` para enseñar los billboards. La explicación técnica cubre el paso fijo, la reutilización de partículas, el instante de impacto y el orden de dibujo de los quads transparentes.
 
 ## Referencias
 
 - FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
 - El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
 - El atlas de glifos y los iconos del HUD son recursos del proyecto.
+- Los cuatro sprites PNG de partículas se crearon para esta fase.
 - Obstáculos: `Synth-Wood_13-256x256.png` y `Synth-Stone_14-256x256.png`, del paquete Synthetic Texture Pack (CC0 1.0).
 - Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
 - Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
