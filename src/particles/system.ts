@@ -7,10 +7,13 @@ const CAPACITY = 96;
 const FAMILIES = ["sparks", "smoke", "trail", "swarm"] as const;
 
 export type ParticleFamily = (typeof FAMILIES)[number];
+export type ParticleSprite = ParticleFamily | "ring";
 type Range = readonly [min: number, max: number];
 
 export interface ParticlePreset {
   family: ParticleFamily;
+  /** Optional visual override; simulation and capacity still use the family. */
+  sprite?: ParticleSprite;
   lifetime: Range;
   size: Range;
   endScale: number;
@@ -19,6 +22,8 @@ export interface ParticlePreset {
   aspect: number;
   color: readonly [number, number, number, number];
   acceleration: ReadonlyVec3;
+  /** Optional linear damping coefficient (inverse seconds). */
+  drag?: number;
   spin: Range;
 }
 
@@ -116,7 +121,13 @@ export function createParticleSystem(random = Math.random) {
               continue;
             }
             if (slot.steering) steerVelocity(slot.velocity, slot.position, slot.steering, STEP);
-            else vec3.scaleAndAdd(slot.velocity, slot.velocity, preset.acceleration, STEP);
+            else {
+              vec3.scaleAndAdd(slot.velocity, slot.velocity, preset.acceleration, STEP);
+              if (preset.drag) {
+                const decay = Math.max(0, 1 - preset.drag * STEP);
+                for (let axis = 0; axis < 3; axis++) slot.velocity[axis] *= decay;
+              }
+            }
             vec3.scaleAndAdd(slot.position, slot.position, slot.velocity, STEP);
             if (slot.orbit && !slot.steering) {
               const { center, radiansPerSecond } = slot.orbit;

@@ -24,10 +24,55 @@ const TARGET_GOLD: ParticlePreset = {
   size: [0.38, 0.76],
   color: [1, 0.78, 0.17, 1],
   acceleration: [0, -6, 0],
+  drag: 1.1,
 };
 const TARGET_WHITE: ParticlePreset = {
   ...TARGET_GOLD,
   color: [1, 1, 0.86, 1],
+};
+
+// The longer-lived gold motes expand from the same contact as the sparks.
+const TARGET_MOTE: ParticlePreset = {
+  ...TARGET_GOLD,
+  lifetime: [0.85, 1.35],
+  size: [0.32, 0.58],
+  endScale: 0.2,
+  aspect: 1,
+  opacityEasing: "sine-in-out",
+  color: [1, 0.88, 0.38, 1],
+  acceleration: [0, -1.3, 0],
+  drag: 2.2,
+};
+
+// Stationary spherical billboards grow into a visible hit-confirmation wave.
+// The normal collision burst never uses these sprites.
+const TARGET_WAVE: ParticlePreset = {
+  ...TARGET_GOLD,
+  sprite: "ring",
+  lifetime: [1.05, 1.05],
+  size: [0.95, 0.95],
+  endScale: 8.4,
+  sizeEasing: "quad-out",
+  opacityEasing: "sine-in-out",
+  aspect: 1,
+  color: [1, 0.73, 0.16, 0.98],
+  acceleration: [0, 0, 0],
+  spin: [0, 0],
+};
+const TARGET_INNER_WAVE: ParticlePreset = {
+  ...TARGET_WAVE,
+  lifetime: [0.78, 0.78],
+  size: [0.65, 0.65],
+  endScale: 7.0,
+  color: [1, 0.96, 0.65, 0.96],
+};
+const TARGET_FLASH: ParticlePreset = {
+  ...TARGET_WAVE,
+  sprite: "trail",
+  lifetime: [0.26, 0.26],
+  size: [2.7, 2.7],
+  endScale: 0.35,
+  color: [1, 0.95, 0.65, 1],
 };
 
 const SMOKE: ParticlePreset = {
@@ -137,13 +182,33 @@ export function createBattleEffects(random = Math.random) {
   let demoTrail: Trail | undefined;
   let demoFlightTime = 0;
 
-  function sparkBurst(point: Vec3, target = false, count = 36): void {
+  function sparkBurst(point: Vec3, count = 36): void {
     for (let i = 0; i < count; i++) {
       const angle = between(0, 2 * Math.PI);
       const speed = between(2, 7);
-      system.emit(target ? (i % 3 === 0 ? TARGET_WHITE : TARGET_GOLD) : SPARKS, {
+      system.emit(SPARKS, {
         position: point,
-        velocity: [Math.cos(angle) * speed, target ? between(-2, 6) : between(2, 7), Math.sin(angle) * speed],
+        velocity: [Math.cos(angle) * speed, between(2, 7), Math.sin(angle) * speed],
+      });
+    }
+  }
+
+  function targetBurst(point: Vec3): void {
+    // Allocate the distinctive wave first, then the smaller radial burst.
+    const stationary = { position: point, velocity: [0, 0, 0] as Vec3 };
+    system.emit(TARGET_WAVE, stationary);
+    system.emit(TARGET_INNER_WAVE, stationary);
+    system.emit(TARGET_FLASH, stationary);
+    for (let i = 0; i < 36; i++) {
+      const mote = i >= 24;
+      const azimuth = between(0, 2 * Math.PI);
+      const vertical = between(-0.75, 0.95);
+      const horizontal = Math.sqrt(1 - vertical * vertical);
+      const speed = mote ? between(4.8, 8.5) : between(5.5, 10.5);
+      system.emit(mote ? TARGET_MOTE : (i % 3 === 0 ? TARGET_WHITE : TARGET_GOLD), {
+        position: point,
+        velocity: [Math.cos(azimuth) * horizontal * speed, vertical * speed,
+          Math.sin(azimuth) * horizontal * speed],
       });
     }
   }
@@ -240,7 +305,7 @@ export function createBattleEffects(random = Math.random) {
         ambientClock += step;
         factions.step(state);
         forEachAmbientImpact(state.layout, previous, ambientClock, (index, point, time) => {
-          sparkBurst(point, false, 18);
+          sparkBurst(point, 18);
           const source: Vec3 = [point[0], point[1] + 0.45, point[2]];
           for (let i = 0; i < 3; i++) smokePuff(source);
           tankSmoke.set(index, {
@@ -283,10 +348,11 @@ export function createBattleEffects(random = Math.random) {
       if (event.kind === "hit" || event.kind === "obstacle" || event.kind === "ground") {
         if (projectileTrail) sampleTrail(projectileTrail, event.flightTime);
         projectileTrail = undefined;
-        sparkBurst(event.point, event.kind === "hit");
         if (event.kind === "hit") {
-          summonSteering(event.point, "arrive", 18);
+          targetBurst(event.point);
           if (event.hits === event.total) summonSwarm(event.point);
+        } else {
+          sparkBurst(event.point);
         }
       }
     },

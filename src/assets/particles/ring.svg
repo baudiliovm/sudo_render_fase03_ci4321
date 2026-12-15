@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- White alpha mask: FixedFunction supplies the tint. Transparent center. -->
+  <defs>
+    <radialGradient id="wave">
+      <stop offset="0.68" stop-color="white" stop-opacity="0"/>
+      <stop offset="0.78" stop-color="white" stop-opacity="0.12"/>
+      <stop offset="0.84" stop-color="white" stop-opacity="0.55"/>
+      <stop offset="0.88" stop-color="white" stop-opacity="1"/>
+      <stop offset="0.92" stop-color="white" stop-opacity="0.9"/>
+      <stop offset="0.96" stop-color="white" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="62" fill="url(#wave)"/>
+</svg>

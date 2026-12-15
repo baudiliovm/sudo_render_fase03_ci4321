@@ -45,10 +45,10 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 
 | Familia | Efecto en el campo de tiro |
 | --- | --- |
-| Ráfagas balísticas | Los impactos en obstáculos y suelo lanzan chispas; los aciertos tienen una ráfaga dorada/blanca más brillante. |
+| Ráfagas balísticas | Los impactos en obstáculos y suelo lanzan chispas; los aciertos tienen una confirmación de acierto: destello central, dos ondas doradas expansivas (billboards esféricos con máscara circular) y ráfaga radial de 24 chispas y 12 motas con amortiguación de velocidad. |
 | Fluidos y gases | Los seis tanques estacionados emiten humo temporal al recibir un disparo ambiental. Cada bocanada asciende, se expande y pierde opacidad. |
 | Estelas ancladas | El proyectil deja partículas azules en posiciones muestreadas de su trayectoria. Las partículas ya emitidas se disipan al concluir el disparo. |
-| Enjambres | Cada acierto invoca energía dorada convergente; el último añade el núcleo violeta con luciérnagas en órbita. `0` compara dos comportamientos cinemáticos. |
+| Enjambres | El último acierto añade el núcleo violeta con luciérnagas en órbita a la explosión radial de los blancos. `0` compara dos comportamientos cinemáticos. |
 
 Las cuatro familias comparten un paso de simulación de `1/120 s` y reutilizan hasta 96 partículas por familia. Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
 
@@ -66,7 +66,7 @@ El tamaño y la opacidad se calculan a partir de la edad normalizada de cada par
 
 ### Steering behaviors cinemáticos (punto extra)
 
-`0` muestra dos grupos simultáneos: las partículas azules ejecutan Seek (velocidad dirigida al núcleo, limitada por la velocidad máxima), y las doradas ejecutan Arrive (velocidad limitada también por la distancia restante dividida entre el tiempo de llegada). El último paso se limita para evitar sobrepasar el objetivo. La velocidad se calcula directamente en el paso fijo de 120 Hz, sin fuerzas ni dependencias adicionales. Cada acierto real utiliza Arrive; el último conserva también el enjambre orbital original. Los impactos y las demostraciones no modifican las reglas del puntaje.
+`0` muestra dos grupos simultáneos: las partículas azules ejecutan Seek (velocidad dirigida al núcleo, limitada por la velocidad máxima), y las doradas ejecutan Arrive (velocidad limitada también por la distancia restante dividida entre el tiempo de llegada). El último paso se limita para evitar sobrepasar el objetivo. La velocidad se calcula directamente en el paso fijo de 120 Hz, sin fuerzas ni dependencias adicionales. Seek y Arrive se muestran con `0`; los aciertos reales usan una explosión radial, y el último conserva también el enjambre orbital original. Los impactos y las demostraciones no modifican las reglas del puntaje.
 
 Los billboards esféricos se orientan hacia el ojo en las cámaras de perspectiva y hacia el eje de vista en la cámara cenital ortográfica. Los quads usan los mismos shaders de FixedFunction que la escena. Se dibujan de fondo a frente, con prueba de profundidad y sin escribir en el búfer de profundidad. Así, los sólidos ocultan las partículas que quedan detrás. La estela usa el instante de contacto que devuelve el cálculo de colisión para detener la emisión.
 
@@ -103,7 +103,7 @@ La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro famil
 - FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
 - El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
 - El atlas de glifos y los iconos del HUD son recursos del proyecto.
-- Los cuatro sprites PNG de partículas se crearon para esta fase.
+- Los cuatro sprites PNG de partículas y la máscara SVG de las ondas se crearon para esta fase.
 - Obstáculos: `Synth-Wood_13-256x256.png` y `Synth-Stone_14-256x256.png`, del paquete Synthetic Texture Pack (CC0 1.0).
 - Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
 - Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.

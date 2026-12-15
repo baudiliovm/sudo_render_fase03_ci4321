@@ -92,7 +92,7 @@ test("the trace follows the ballistic path and stops at the resolved contact", (
     assert.ok(contact.flightTime - lastTime <= 1 / 72 + 1e-6);
     let targetSparks = 0;
     effects.system.forEach(particle => {
-      if (particle.preset.family === "sparks" && particle.preset.color[3] === 1) targetSparks++;
+      if (particle.preset.family === "sparks" && !particle.preset.sprite && particle.preset.color[3] === 1) targetSparks++;
     });
     assert.equal(targetSparks, 36);
     effects.update(1, state);

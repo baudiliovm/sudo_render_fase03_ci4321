@@ -1,10 +1,10 @@
 import { mat4, vec3, type ReadonlyVec3 } from "gl-matrix";
 import type { SceneObject } from "../rendering/types";
 import type { SceneCamera } from "../scene/camera";
-import type { createParticleSystem, ParticleFamily } from "./system";
+import type { createParticleSystem, ParticleSprite } from "./system";
 import { interpolate } from "./easing";
 
-export type ParticleTextures = Record<ParticleFamily, WebGLTexture>;
+export type ParticleTextures = Record<ParticleSprite, WebGLTexture>;
 
 export function createBillboardTransform() {
   const toward = vec3.create();
@@ -75,7 +75,7 @@ export function createParticleRenderer(textures: ParticleTextures) {
       const progress = age / lifetime;
       const size = initialSize * interpolate(1, preset.endScale, progress, preset.sizeEasing);
       transform(quad.model, position, camera, size, size * preset.aspect, angle);
-      quad.texture = textures[preset.family];
+      quad.texture = textures[preset.sprite ?? preset.family];
       quad.color[0] = preset.color[0];
       quad.color[1] = preset.color[1];
       quad.color[2] = preset.color[2];
