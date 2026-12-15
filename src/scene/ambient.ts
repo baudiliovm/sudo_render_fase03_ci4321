@@ -6,8 +6,37 @@ import { getTankTransforms } from "./turret";
 const PERIOD = 7;
 const FLIGHT = 1.2;
 
+function offset(pair: number): number {
+  return pair * 2.1 + 0.25;
+}
+
 function phase(time: number, pair: number): number {
-  return (time + pair * 2.1 + 0.25) % PERIOD;
+  return (time + offset(pair)) % PERIOD;
+}
+
+function receiver(pair: number, cycle: number): number {
+  return pair + (cycle % 2 === 1 ? 0 : 3);
+}
+
+// Emit exactly once when a visual tracer reaches its destination. The same
+// schedule and receiver are used by createAmbientShots; no gameplay events.
+export function forEachAmbientImpact(
+  layout: BattlefieldLayout,
+  start: number,
+  end: number,
+  visit: (tankIndex: number, point: Vec3, time: number) => void,
+): void {
+  if (end <= start) return;
+  for (let pair = 0; pair < 3; pair++) {
+    let cycle = Math.max(0, Math.floor((start + offset(pair) - FLIGHT) / PERIOD));
+    for (;;) {
+      const time = cycle * PERIOD + FLIGHT - offset(pair);
+      if (time > end) break;
+      const index = receiver(pair, cycle++);
+      const tank = layout.parkedTanks[index];
+      if (time > start && tank) visit(index, [tank.x, 1.4, tank.z], time);
+    }
+  }
 }
 
 export function ambientActive(time: number): boolean {
@@ -23,9 +52,10 @@ export function createAmbientShots(
   for (let i = 0; i < 3; i++) {
     const p = phase(time, i);
     if (p >= FLIGHT) continue;
-    const reverse = Math.floor((time + i * 2.1 + 0.25) / PERIOD) % 2 === 1;
-    const from = layout.parkedTanks[i + (reverse ? 3 : 0)];
-    const to = layout.parkedTanks[i + (reverse ? 0 : 3)];
+    const cycle = Math.floor((time + offset(i)) / PERIOD);
+    const toIndex = receiver(i, cycle);
+    const from = layout.parkedTanks[toIndex < 3 ? toIndex + 3 : toIndex - 3];
+    const to = layout.parkedTanks[toIndex];
     const { muzzle } = getTankTransforms({ ...from, y: from.y ?? 0 });
     const u = p / FLIGHT;
     const point: Vec3 = [

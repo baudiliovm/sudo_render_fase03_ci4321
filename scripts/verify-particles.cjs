@@ -90,7 +90,11 @@ test("the trace follows the ballistic path and stops at the resolved contact", (
       (position[2] - projectile.origin[2]) / projectile.velocity[2],
     ));
     assert.ok(contact.flightTime - lastTime <= 1 / 72 + 1e-6);
-    assert.equal(snapshot(effects.system, "sparks").length, 36);
+    let targetSparks = 0;
+    effects.system.forEach(particle => {
+      if (particle.preset.family === "sparks" && particle.preset.color[3] === 1) targetSparks++;
+    });
+    assert.equal(targetSparks, 36);
     effects.update(1, state);
     effects.syncProjectile();
     assert.equal(snapshot(effects.system, "trail").length, 0);
@@ -111,8 +115,9 @@ test("demos leave gameplay intact and both layout reset events clear the effects
     assert.equal(snapshot(effects.system).length, 0);
     effects.update(0.2, state);
     const ambient = snapshot(effects.system);
-    assert.equal(ambient.length, 1);
-    assert.ok(ambient[0].position[0] < -18, "only the smoke at the parked tank returns");
+    assert.equal(ambient.length, 0, "no smoke before the first ambient impact");
+    effects.update(0.85, state);
+    assert.ok(snapshot(effects.system, "smoke").length > 0, "smoke starts at the first ambient impact");
   }
 });
 

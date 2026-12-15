@@ -46,11 +46,15 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 | Familia | Efecto en el campo de tiro |
 | --- | --- |
 | Ráfagas balísticas | Los impactos en obstáculos y suelo lanzan chispas; los aciertos tienen una ráfaga dorada/blanca más brillante. |
-| Fluidos y gases | Un tanque estacionado emite humo. Cada bocanada asciende, se expande y pierde opacidad. |
+| Fluidos y gases | Los seis tanques estacionados emiten humo temporal al recibir un disparo ambiental. Cada bocanada asciende, se expande y pierde opacidad. |
 | Estelas ancladas | El proyectil deja partículas azules en posiciones muestreadas de su trayectoria. Las partículas ya emitidas se disipan al concluir el disparo. |
 | Enjambres | Cada acierto invoca energía dorada convergente; el último añade el núcleo violeta con luciérnagas en órbita. `0` compara dos comportamientos cinemáticos. |
 
 Las cuatro familias comparten un paso de simulación de `1/120 s` y reutilizan hasta 96 partículas por familia. Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
+
+### Impactos ambientales y humo temporal
+
+Los trazadores de los bandos y sus impactos comparten el período de siete segundos, el tiempo de vuelo de 1,2 segundos, los desfases de cada pareja y el receptor alternado. Al llegar un trazador se generan chispas y tres bocanadas iniciales; el emisor de ese tanque permanece activo 1,25 segundos a 12 emisiones por segundo. Después deja de emitir y las partículas vivas se disipan según su vida útil de 2,3–3,6 segundos. Cada tanque recibe un disparo cada 14 segundos: su humo puede desaparecer totalmente antes del próximo impacto. Los eventos se detectan al cruzar el instante de contacto en el paso fijo, no mediante igualdad de tiempos entre fotogramas. `5` conserva su demostración manual independiente. La animación no altera el puntaje, la física ni los disparos del jugador; `R` y el cambio de dificultad eliminan emisores y partículas.
 
 ### Interpolaciones no lineales (punto extra)
 

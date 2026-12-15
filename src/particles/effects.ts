@@ -2,6 +2,7 @@ import { GROUND } from "../config/scene";
 import { projectilePosition } from "../game/physics";
 import type { ActiveProjectile, GameEvent, GameState, Vec3 } from "../game/types";
 import { getTankTransforms } from "../scene/turret";
+import { forEachAmbientImpact } from "../scene/ambient";
 import { createParticleSystem, type ParticleFamily, type ParticlePreset } from "./system";
 import type { KinematicSteering } from "./steering";
 
@@ -41,6 +42,8 @@ const SMOKE: ParticlePreset = {
   spin: [-0.52, 0.52],
 };
 const SMOKE_INTERVAL = 1 / 9;
+const IMPACT_SMOKE_INTERVAL = 1 / 12;
+const IMPACT_SMOKE_DURATION = 1.25;
 
 const TRAIL: ParticlePreset = {
   family: "trail",
@@ -125,13 +128,15 @@ export function createBattleEffects(random = Math.random) {
   const system = createParticleSystem(random);
   const between = (min: number, max: number) => min + (max - min) * random();
   let smokeClock = 0;
+  let ambientClock = 0;
+  const tankSmoke = new Map<number, { point: Vec3; next: number; end: number }>();
   let demoSmoke: Vec3 | undefined;
   let projectileTrail: Trail | undefined;
   let demoTrail: Trail | undefined;
   let demoFlightTime = 0;
 
-  function sparkBurst(point: Vec3, target = false): void {
-    for (let i = 0; i < 36; i++) {
+  function sparkBurst(point: Vec3, target = false, count = 36): void {
+    for (let i = 0; i < count; i++) {
       const angle = between(0, 2 * Math.PI);
       const speed = between(2, 7);
       system.emit(target ? (i % 3 === 0 ? TARGET_WHITE : TARGET_GOLD) : SPARKS, {
@@ -227,12 +232,32 @@ export function createBattleEffects(random = Math.random) {
           sampleTrail(demoTrail, Math.min(demoFlightTime, DEMO_FLIGHT));
           if (demoFlightTime >= DEMO_FLIGHT) demoTrail = undefined;
         }
+        // Use the fixed-step clock rather than frame count. It is reset together
+        // with the scene's ambient clock, so impacts agree with the visual shots.
+        const previous = ambientClock;
+        ambientClock += step;
+        forEachAmbientImpact(state.layout, previous, ambientClock, (index, point, time) => {
+          sparkBurst(point, false, 18);
+          const source: Vec3 = [point[0], point[1] + 0.45, point[2]];
+          for (let i = 0; i < 3; i++) smokePuff(source);
+          tankSmoke.set(index, {
+            point: source,
+            next: time + IMPACT_SMOKE_INTERVAL,
+            end: time + IMPACT_SMOKE_DURATION,
+          });
+        });
+        for (const [index, emitter] of tankSmoke) {
+          while (emitter.next <= ambientClock && emitter.next < emitter.end) {
+            smokePuff(emitter.point);
+            emitter.next += IMPACT_SMOKE_INTERVAL;
+          }
+          if (ambientClock >= emitter.end) tankSmoke.delete(index);
+        }
         smokeClock += step;
-        if (smokeClock + 1e-10 < SMOKE_INTERVAL) return;
-        smokeClock -= SMOKE_INTERVAL;
-        const parked = state.layout.parkedTanks[0];
-        if (parked) smokePuff([parked.x + 0.4, 1.28, parked.z + 0.65]);
-        if (demoSmoke) smokePuff(demoSmoke);
+        if (smokeClock + 1e-10 >= SMOKE_INTERVAL) {
+          smokeClock -= SMOKE_INTERVAL;
+          if (demoSmoke) smokePuff(demoSmoke);
+        }
       });
     },
 
@@ -244,6 +269,8 @@ export function createBattleEffects(random = Math.random) {
       if (event.kind === "reset" || event.kind === "difficulty") {
         system.clear();
         smokeClock = 0;
+        ambientClock = 0;
+        tankSmoke.clear();
         demoSmoke = undefined;
         projectileTrail = undefined;
         demoTrail = undefined;
