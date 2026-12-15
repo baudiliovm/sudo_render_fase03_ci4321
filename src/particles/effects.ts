@@ -5,6 +5,7 @@ import { getTankTransforms } from "../scene/turret";
 import { forEachAmbientImpact } from "../scene/ambient";
 import { createParticleSystem, type ParticleFamily, type ParticlePreset } from "./system";
 import type { KinematicSteering } from "./steering";
+import { createFactionEffects } from "./faction-effects";
 
 const SPARKS: ParticlePreset = {
   family: "sparks",
@@ -126,6 +127,7 @@ function demoPoint(state: GameState, height: number): Vec3 {
 
 export function createBattleEffects(random = Math.random) {
   const system = createParticleSystem(random);
+  const factions = createFactionEffects(system, random);
   const between = (min: number, max: number) => min + (max - min) * random();
   let smokeClock = 0;
   let ambientClock = 0;
@@ -236,6 +238,7 @@ export function createBattleEffects(random = Math.random) {
         // with the scene's ambient clock, so impacts agree with the visual shots.
         const previous = ambientClock;
         ambientClock += step;
+        factions.step(state);
         forEachAmbientImpact(state.layout, previous, ambientClock, (index, point, time) => {
           sparkBurst(point, false, 18);
           const source: Vec3 = [point[0], point[1] + 0.45, point[2]];
@@ -268,6 +271,7 @@ export function createBattleEffects(random = Math.random) {
     onGameEvent(event: GameEvent): void {
       if (event.kind === "reset" || event.kind === "difficulty") {
         system.clear();
+        factions.reset();
         smokeClock = 0;
         ambientClock = 0;
         tankSmoke.clear();
