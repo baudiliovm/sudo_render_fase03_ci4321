@@ -18,6 +18,7 @@ const DIFFICULTY_KEYS = new Map<string, Difficulty>([
   ["Numpad9", "extreme"],
 ]);
 const DEMO_KEYS = new Map<string, ParticleFamily>([
+  ["KeyL", "weather"],
   ["Digit4", "sparks"],
   ["Numpad4", "sparks"],
   ["Digit5", "smoke"],

@@ -4,7 +4,7 @@ import { steerVelocity, type KinematicSteering } from "./steering";
 
 const STEP = 1 / 120;
 const CAPACITY = 96;
-const FAMILIES = ["sparks", "smoke", "trail", "swarm"] as const;
+const FAMILIES = ["sparks", "smoke", "trail", "swarm", "weather"] as const;
 
 export type ParticleFamily = (typeof FAMILIES)[number];
 export type ParticleSprite = ParticleFamily | "ring";
@@ -19,6 +19,8 @@ export interface ParticlePreset {
   endScale: number;
   sizeEasing?: EasingCurve;
   opacityEasing?: EasingCurve;
+  /** Optional fraction of lifetime used for a smooth fade-in. */
+  fadeIn?: number;
   aspect: number;
   color: readonly [number, number, number, number];
   acceleration: ReadonlyVec3;
@@ -37,6 +39,7 @@ export interface ParticleSpawn {
   velocity: ReadonlyVec3;
   orbit?: Orbit;
   steering?: KinematicSteering;
+  flutterPhase?: number;
 }
 
 export interface Particle {
@@ -54,6 +57,7 @@ interface Slot {
   velocity: vec3;
   orbit: Orbit | undefined;
   steering: KinematicSteering | undefined;
+  flutterPhase: number | undefined;
   age: number;
   lifetime: number;
   initialSize: number;
@@ -68,6 +72,7 @@ function createSlot(): Slot {
     velocity: vec3.create(),
     orbit: undefined,
     steering: undefined,
+    flutterPhase: undefined,
     age: 0,
     lifetime: 0,
     initialSize: 0,
@@ -79,7 +84,7 @@ function createSlot(): Slot {
 export function createParticleSystem(random = Math.random) {
   const pools = FAMILIES.map((family) => ({
     family,
-    slots: Array.from({ length: CAPACITY }, createSlot),
+    slots: Array.from({ length: family === "weather" ? 32 : CAPACITY }, createSlot),
   }));
   let remainder = 0;
   let active = 0;
@@ -95,6 +100,7 @@ export function createParticleSystem(random = Math.random) {
       vec3.copy(slot.velocity, spawn.velocity);
       slot.orbit = spawn.orbit;
       slot.steering = spawn.steering;
+      slot.flutterPhase = spawn.flutterPhase;
       slot.age = 0;
       slot.lifetime = sample(preset.lifetime);
       slot.initialSize = sample(preset.size);
@@ -117,12 +123,18 @@ export function createParticleSystem(random = Math.random) {
               slot.preset = null;
               slot.orbit = undefined;
               slot.steering = undefined;
+              slot.flutterPhase = undefined;
               active--;
               continue;
             }
             if (slot.steering) steerVelocity(slot.velocity, slot.position, slot.steering, STEP);
             else {
               vec3.scaleAndAdd(slot.velocity, slot.velocity, preset.acceleration, STEP);
+              if (slot.flutterPhase !== undefined) {
+                const phase = slot.flutterPhase + slot.age * 4;
+                slot.velocity[1] += Math.sin(phase) * 0.85 * STEP;
+                slot.velocity[2] += Math.cos(phase * 0.7) * 1.2 * STEP;
+              }
               if (preset.drag) {
                 const decay = Math.max(0, 1 - preset.drag * STEP);
                 for (let axis = 0; axis < 3; axis++) slot.velocity[axis] *= decay;
@@ -155,6 +167,7 @@ export function createParticleSystem(random = Math.random) {
           slot.preset = null;
           slot.orbit = undefined;
           slot.steering = undefined;
+          slot.flutterPhase = undefined;
         }
       }
       active = 0;

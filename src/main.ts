@@ -6,6 +6,7 @@ import skyUrl from "./assets/textures/sky-day.jpg";
 import stoneUrl from "./assets/textures/stone.png";
 import terrainUrl from "./assets/textures/terrain.png";
 import woodUrl from "./assets/textures/wood.png";
+import leafUrl from "./assets/particles/leaf.svg";
 import ringUrl from "./assets/particles/ring.svg";
 import smokeUrl from "./assets/particles/smoke.png";
 import sparksUrl from "./assets/particles/sparks.png";
@@ -32,7 +33,7 @@ const renderer = createRenderer(
   options.get("debug") === "1",
   options.get("cull") !== "0",
 );
-const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks, smoke, trail, swarm, ring] =
+const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks, smoke, trail, swarm, ring, weather] =
   await Promise.all([
     renderer.loadTexture(atlasUrl, "nearest"),
     renderer.loadTexture(bushUrl, "nearest"),
@@ -47,6 +48,7 @@ const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks,
     renderer.loadTexture(trailUrl),
     renderer.loadTexture(swarmUrl),
     renderer.loadTexture(ringUrl, "linear", false, true),
+    renderer.loadTexture(leafUrl, "linear", false, true),
   ]);
 const textures = {
   bush: bushTexture,
@@ -60,7 +62,7 @@ const textures = {
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
 const effects = createBattleEffects();
-const particleQuads = createParticleRenderer({ sparks, smoke, trail, swarm, ring });
+const particleQuads = createParticleRenderer({ sparks, smoke, trail, swarm, ring, weather });
 const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
 let hudKey = "";

@@ -80,6 +80,7 @@ export function createParticleRenderer(textures: ParticleTextures) {
       quad.color[1] = preset.color[1];
       quad.color[2] = preset.color[2];
       quad.color[3] = interpolate(preset.color[3], 0, progress, preset.opacityEasing);
+      if (preset.fadeIn) quad.color[3] *= Math.min(1, progress / preset.fadeIn);
       visible[count++] = quad;
     });
     visible.length = count;
