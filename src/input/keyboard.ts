@@ -1,4 +1,5 @@
 import type { AimingInput, Difficulty, PowerLevel } from "../game/types";
+import type { ParticleFamily } from "../particles/system";
 
 const POWER_KEYS = new Map<string, PowerLevel>([
   ["Digit1", 1],
@@ -16,6 +17,10 @@ const DIFFICULTY_KEYS = new Map<string, Difficulty>([
   ["Numpad8", "hard"],
   ["Numpad9", "extreme"],
 ]);
+const DEMO_KEYS = new Map<string, ParticleFamily>([
+  ["Digit4", "sparks"],
+  ["Numpad4", "sparks"],
+]);
 
 const CONTROL_KEYS = new Set([
   "KeyW",
@@ -32,10 +37,12 @@ const CONTROL_KEYS = new Set([
   "KeyV",
   ...POWER_KEYS.keys(),
   ...DIFFICULTY_KEYS.keys(),
+  ...DEMO_KEYS.keys(),
 ]);
 
 export function createKeyboardInput(target: Window) {
   const held = new Set<string>();
+  const pendingDemos = new Set<ParticleFamily>();
   let pendingPower: PowerLevel | undefined;
   let pendingFire = false;
   let pendingCamera = false;
@@ -52,6 +59,11 @@ export function createKeyboardInput(target: Window) {
     )
       return;
     event.preventDefault();
+    const demo = DEMO_KEYS.get(event.code);
+    if (demo !== undefined) {
+      if (!event.repeat) pendingDemos.add(demo);
+      return;
+    }
     if (event.code === "KeyV") {
       if (!event.repeat) pendingColor = true;
       return;
@@ -87,6 +99,7 @@ export function createKeyboardInput(target: Window) {
   };
   const clear = (): void => {
     held.clear();
+    pendingDemos.clear();
     pendingColor = false;
     pendingCamera = false;
     pendingPower = undefined;
@@ -104,6 +117,10 @@ export function createKeyboardInput(target: Window) {
   target.document.addEventListener("visibilitychange", onVisibilityChange);
 
   return {
+    forEachDemo(activate: (family: ParticleFamily) => void): void {
+      pendingDemos.forEach(activate);
+      pendingDemos.clear();
+    },
     read(): AimingInput {
       const powerLevel = pendingPower;
       const fire = pendingFire;

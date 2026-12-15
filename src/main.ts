@@ -6,8 +6,14 @@ import skyUrl from "./assets/textures/sky-day.jpg";
 import stoneUrl from "./assets/textures/stone.png";
 import terrainUrl from "./assets/textures/terrain.png";
 import woodUrl from "./assets/textures/wood.png";
+import smokeUrl from "./assets/particles/smoke.png";
+import sparksUrl from "./assets/particles/sparks.png";
+import swarmUrl from "./assets/particles/swarm.png";
+import trailUrl from "./assets/particles/trail.png";
 import { createGameState, updateGameState } from "./game/state";
 import { createKeyboardInput } from "./input/keyboard";
+import { createBattleEffects } from "./particles/effects";
+import { createParticleRenderer } from "./particles/render";
 import { createRenderer } from "./rendering/renderer";
 import { getCamera } from "./scene/camera";
 import { createScene } from "./scene/scene";
@@ -25,7 +31,7 @@ const renderer = createRenderer(
   options.get("debug") === "1",
   options.get("cull") !== "0",
 );
-const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage] =
+const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks, smoke, trail, swarm] =
   await Promise.all([
     renderer.loadTexture(atlasUrl, "nearest"),
     renderer.loadTexture(bushUrl, "nearest"),
@@ -35,6 +41,10 @@ const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage] =
     renderer.loadTexture(woodUrl, "linear", false, true),
     renderer.loadTexture(stoneUrl, "linear", false, true),
     renderer.loadTexture(camouflageUrl, "linear", false, true),
+    renderer.loadTexture(sparksUrl),
+    renderer.loadTexture(smokeUrl),
+    renderer.loadTexture(trailUrl),
+    renderer.loadTexture(swarmUrl),
   ]);
 const textures = {
   bush: bushTexture,
@@ -47,6 +57,8 @@ const textures = {
 };
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
+const effects = createBattleEffects();
+const particleQuads = createParticleRenderer({ sparks, smoke, trail, swarm });
 const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
 let hudKey = "";
@@ -79,11 +91,9 @@ function render(): void {
     cachedHud = createHud(atlas, viewport, hudState);
     hudKey = key;
   }
-  const stats = renderer.render(
-    createScene(state, camera.eye, textures),
-    camera,
-    cachedHud,
-  );
+  const objects = createScene(state, camera.eye, textures);
+  objects.push(...particleQuads(effects.system, camera));
+  const stats = renderer.render(objects, camera, cachedHud);
   if (measure) {
     rendered++;
     draws += stats.drawCalls;
@@ -119,7 +129,13 @@ function frame(now: number): void {
   const cpuStart = measure ? performance.now() : 0;
   const dt = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
-  if (updateGameState(state, keyboard.read(), dt)) {
+  const gameChanged = updateGameState(state, keyboard.read(), dt, effects.onGameEvent);
+  let demoChanged = false;
+  keyboard.forEachDemo((family) => {
+    if (effects.demo(family, state)) demoChanged = true;
+  });
+  const particlesChanged = effects.system.advance(dt);
+  if (gameChanged || demoChanged || particlesChanged) {
     render();
   }
   if (measure) {

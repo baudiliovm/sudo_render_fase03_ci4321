@@ -92,11 +92,15 @@ export interface GameState extends TankPose {
   layout: BattlefieldLayout;
 }
 
-export type GameEvent =
-  | { kind: "fire"; power: PowerLevel; shots: number }
+type ImpactEvent = { point: Vec3; flightTime: number } & (
   | { kind: "hit"; index: number; hits: number; total: number }
   | { kind: "ground" }
   | { kind: "obstacle"; index: number }
+);
+
+export type GameEvent =
+  | { kind: "fire"; power: PowerLevel; shots: number }
+  | ImpactEvent
   | { kind: "won"; shots: number }
   | { kind: "reset"; seed: number }
   | { kind: "difficulty"; difficulty: Difficulty; seed: number };

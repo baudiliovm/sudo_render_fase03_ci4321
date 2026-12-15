@@ -4,7 +4,7 @@ import { ambientActive } from "../scene/ambient";
 import { getSolidBounds } from "./collision";
 import { droneOffset } from "./drone-motion";
 import { moveTank } from "./movement";
-import { firstImpact, launchProjectile } from "./physics";
+import { firstImpact, launchProjectile, projectilePosition } from "./physics";
 import { generateBattlefield, nextBattlefieldSeed } from "./procedural";
 import { getTargetPosition } from "./targets";
 import type { AimingInput, Difficulty, GameEvent, GameState } from "./types";
@@ -178,6 +178,10 @@ export function updateGameState(
           : undefined,
     );
     if (impact !== null) {
+      const contact = {
+        point: projectilePosition(shot, impact.time),
+        flightTime: impact.time,
+      };
       if (impact.kind === "target") {
         state.hitTargets[impact.index] = true;
         const hits = state.hitTargets.filter(Boolean).length;
@@ -186,13 +190,14 @@ export function updateGameState(
           index: impact.index,
           hits,
           total: state.layout.targets.length,
+          ...contact,
         });
         if (hits === state.layout.targets.length)
           onEvent?.({ kind: "won", shots: state.shotsFired });
       } else if (impact.kind === "obstacle") {
-        onEvent?.({ kind: "obstacle", index: impact.index });
+        onEvent?.({ kind: "obstacle", index: impact.index, ...contact });
       } else {
-        onEvent?.({ kind: "ground" });
+        onEvent?.({ kind: "ground", ...contact });
       }
       state.projectile = null;
     } else {
