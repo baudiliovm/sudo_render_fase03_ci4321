@@ -24,6 +24,8 @@ const DEMO_KEYS = new Map<string, ParticleFamily>([
   ["Numpad5", "smoke"],
   ["Digit6", "trail"],
   ["Numpad6", "trail"],
+  ["Digit0", "swarm"],
+  ["Numpad0", "swarm"],
 ]);
 
 const CONTROL_KEYS = new Set([

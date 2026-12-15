@@ -40,6 +40,24 @@ const TRAIL: ParticlePreset = {
 const TRAIL_HZ = 72;
 const DEMO_FLIGHT = 0.56;
 
+const SWARM: ParticlePreset = {
+  family: "swarm",
+  lifetime: [2.7, 4.8],
+  size: [0.38, 0.65],
+  endScale: 0.63,
+  aspect: 1,
+  color: [0.91, 0.48, 1, 0.98],
+  acceleration: [0, 0, 0],
+  spin: [-1.5, 1.5],
+};
+
+const SWARM_CORE: ParticlePreset = {
+  ...SWARM,
+  lifetime: [4.8, 4.8],
+  size: [1.45, 1.45],
+  color: [1, 0.83, 1, 0.92],
+};
+
 interface Trail {
   projectile: Readonly<ActiveProjectile>;
   nextSample: number;
@@ -123,6 +141,23 @@ export function createBattleEffects(random = Math.random) {
     sampleTrail(demoTrail, 0);
   }
 
+  function summonSwarm(center: Vec3): void {
+    system.emit(SWARM_CORE, { position: center, velocity: [0, 0, 0] });
+    for (let i = 0; i < 38; i++) {
+      const angle = between(0, 2 * Math.PI);
+      const radius = between(0.55, 2.7);
+      system.emit(SWARM, {
+        position: [
+          center[0] + radius * Math.cos(angle),
+          center[1] + between(-0.75, 0.95),
+          center[2] + radius * Math.sin(angle),
+        ],
+        velocity: [0, between(-0.13, 0.27), 0],
+        orbit: { center, radiansPerSecond: between(1.25, 2.6) },
+      });
+    }
+  }
+
   return {
     system,
 
@@ -159,6 +194,7 @@ export function createBattleEffects(random = Math.random) {
         if (projectileTrail) sampleTrail(projectileTrail, event.flightTime);
         projectileTrail = undefined;
         sparkBurst(event.point);
+        if (event.kind === "hit" && event.hits === event.total) summonSwarm(event.point);
       }
     },
 
@@ -173,7 +209,7 @@ export function createBattleEffects(random = Math.random) {
           smokePuff(demoSmoke);
         }
       } else if (family === "trail") startDemoTrail(state);
-      else return false;
+      else if (family === "swarm") summonSwarm(demoPoint(state, 2.3));
       return true;
     },
   };
