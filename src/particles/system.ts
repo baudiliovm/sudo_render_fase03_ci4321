@@ -7,7 +7,7 @@ const CAPACITY = 96;
 const FAMILIES = ["sparks", "smoke", "trail", "swarm", "weather"] as const;
 
 export type ParticleFamily = (typeof FAMILIES)[number];
-export type ParticleSprite = ParticleFamily | "ring";
+export type ParticleSprite = ParticleFamily | "ring" | "rain";
 type Range = readonly [min: number, max: number];
 
 export interface ParticlePreset {
@@ -84,7 +84,7 @@ function createSlot(): Slot {
 export function createParticleSystem(random = Math.random) {
   const pools = FAMILIES.map((family) => ({
     family,
-    slots: Array.from({ length: family === "weather" ? 32 : CAPACITY }, createSlot),
+    slots: Array.from({ length: family === "weather" ? 128 : CAPACITY }, createSlot),
   }));
   let remainder = 0;
   let active = 0;

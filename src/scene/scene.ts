@@ -9,6 +9,7 @@ import type {
   TargetPlacement,
   Vec3,
 } from "../game/types";
+import type { WeatherVisual, WeatherMode } from "../particles/weather";
 import type { SceneObject } from "../rendering/types";
 import { createAmbientShots } from "./ambient";
 import { createBillboards } from "./billboards";
@@ -26,6 +27,8 @@ export interface SceneTextures {
   bush: WebGLTexture;
   terrain: WebGLTexture;
   sky: WebGLTexture;
+  sunset?: WebGLTexture;
+  rainSky?: WebGLTexture;
   metal: WebGLTexture;
   camouflage: WebGLTexture;
   wood: WebGLTexture;
@@ -130,13 +133,15 @@ export function createScene(
   state: GameState,
   eye: Vec3,
   textures: SceneTextures,
+  climate?: WeatherVisual,
 ): SceneObject[] {
+  const skyTexture = (mode: WeatherMode) => mode === "sunset" ? textures.sunset ?? textures.sky : mode === "rain" ? textures.rainSky ?? textures.sky : textures.sky;
   const objects: SceneObject[] = [
     {
       mesh: "sphere",
       model: transform(eye, [150, 150, 150]),
       color: [1, 1, 1],
-      texture: textures.sky,
+      texture: skyTexture(climate?.mix === 1 ? climate.to : climate?.from ?? "clear"),
       unlit: true,
       sky: true,
     },
@@ -158,6 +163,9 @@ export function createScene(
     },
   ];
 
+  if (climate && climate.from !== climate.to && climate.mix > 0 && climate.mix < 1) {
+    objects.splice(1, 0, { ...objects[0], texture: skyTexture(climate.to), color: [1, 1, 1, climate.mix], transparent: true });
+  }
   objects.push(...staticObjects(state.layout, textures));
   // Update only the translation column of each cached drone matrix.
   for (const drone of cachedDrones) {

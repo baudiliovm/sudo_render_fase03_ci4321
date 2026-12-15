@@ -2,6 +2,9 @@ import bushUrl from "./assets/bush.png";
 import atlasUrl from "./assets/hud.png";
 import camouflageUrl from "./assets/textures/camouflage.svg";
 import metalUrl from "./assets/textures/metal-neutral.png";
+import sunsetUrl from "./assets/textures/sky-sunset.jpg";
+import rainSkyUrl from "./assets/textures/sky-rain.jpg";
+import rainUrl from "./assets/particles/rain.svg";
 import skyUrl from "./assets/textures/sky-day.jpg";
 import stoneUrl from "./assets/textures/stone.png";
 import terrainUrl from "./assets/textures/terrain.png";
@@ -33,7 +36,7 @@ const renderer = createRenderer(
   options.get("debug") === "1",
   options.get("cull") !== "0",
 );
-const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks, smoke, trail, swarm, ring, weather] =
+const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks, smoke, trail, swarm, ring, weather, sunset, rainSky, rain] =
   await Promise.all([
     renderer.loadTexture(atlasUrl, "nearest"),
     renderer.loadTexture(bushUrl, "nearest"),
@@ -49,11 +52,16 @@ const [atlas, bushTexture, terrain, sky, metal, wood, stone, camouflage, sparks,
     renderer.loadTexture(swarmUrl),
     renderer.loadTexture(ringUrl, "linear", false, true),
     renderer.loadTexture(leafUrl, "linear", false, true),
+    renderer.loadTexture(sunsetUrl, "linear", false, true),
+    renderer.loadTexture(rainSkyUrl, "linear", false, true),
+    renderer.loadTexture(rainUrl, "linear", false, true),
   ]);
 const textures = {
   bush: bushTexture,
   terrain,
   sky,
+  sunset,
+  rainSky,
   metal,
   wood,
   stone,
@@ -61,8 +69,8 @@ const textures = {
 };
 const state = createGameState();
 const keyboard = createKeyboardInput(window);
-const effects = createBattleEffects();
-const particleQuads = createParticleRenderer({ sparks, smoke, trail, swarm, ring, weather });
+const effects = createBattleEffects(Math.random, Math.floor(Math.random() * 4294967296));
+const particleQuads = createParticleRenderer({ sparks, smoke, trail, swarm, ring, weather, rain });
 const viewport = { width: 1, height: 1 };
 let lastTime: number | null = null;
 let hudKey = "";
@@ -95,9 +103,10 @@ function render(): void {
     cachedHud = createHud(atlas, viewport, hudState);
     hudKey = key;
   }
-  const objects = createScene(state, camera.eye, textures);
+  const climate = effects.weatherVisual();
+  const objects = createScene(state, camera.eye, textures, climate);
   objects.push(...particleQuads(effects.system, camera));
-  const stats = renderer.render(objects, camera, cachedHud);
+  const stats = renderer.render(objects, camera, cachedHud, climate);
   if (measure) {
     rendered++;
     draws += stats.drawCalls;

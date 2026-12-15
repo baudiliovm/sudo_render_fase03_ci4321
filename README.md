@@ -37,7 +37,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `4`             | Lanzar una ráfaga de chispas frente al tanque                            |
 | `5`             | Activar o apagar una columna de humo cercana                            |
 | `6`             | Demostrar una estela sin disparar                                        |
-| `L`             | Activar o apagar la emisión de hojas al viento |
+| `L`             | Cambiar clima: despejado → atardecer → lluvia |
 | `0`             | Demostrar Seek (azul) y Arrive (dorado) frente al tanque                             |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco, un sólido o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. Normal usa una semilla fija. En Difícil y Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Además se añadieron tanques estacionados de dos bandos sugeridos por color, blancos esféricos con acabado metálico y un pequeño easter egg modelado con primitivas como homenaje a Hornet. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas, muros y tanques estacionados son sólidos para el chasis, la torreta, el cañón y los proyectiles del jugador. Los trazadores ambientales no interactúan con la partida. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
@@ -50,13 +50,13 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 | Fluidos y gases | Los seis tanques estacionados emiten humo temporal al recibir un disparo ambiental. Cada bocanada asciende, se expande y pierde opacidad. |
 | Estelas ancladas | El proyectil deja partículas azules en posiciones muestreadas de su trayectoria. Las partículas ya emitidas se disipan al concluir el disparo. |
 | Enjambres | El último acierto añade el núcleo violeta con luciérnagas en órbita a la explosión radial de los blancos. `0` compara dos comportamientos cinemáticos. |
-| Clima ambiental | Hojas con viento, gravedad suave, turbulencia y giro, en tres colores. |
+| Clima ambiental | Hojas con viento y turbulencia, o lluvia con caída inclinada; emisores en celdas del mundo. |
 
-Las cinco familias comparten un paso de simulación de `1/120 s`; las cuatro originales reutilizan hasta 96 partículas por familia y el clima tiene 32 plazas independientes (416 en total). Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
+Las cinco familias comparten un paso de simulación de `1/120 s`; las cuatro originales reutilizan hasta 96 partículas por familia y el clima tiene 128 plazas independientes (512 en total). Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
 
 ### Clima ambiental
 
-Las hojas aparecen delante del jugador dentro del terreno, con emisión continua de 4 a 7 hojas/s y ráfagas suaves de período 11 s. Su velocidad combina viento, amortiguación y turbulencia sinusoidal individual, además de rotación y desaparición gradual. Se orientan con billboards esféricos y usan una máscara SVG propia. `L` alterna la emisión; al apagarla, las hojas existentes terminan su vida sin desaparecer de golpe. Reiniciar limpia las hojas y el reloj, pero conserva la preferencia de activación. No intervienen en colisiones ni puntaje.
+El clima se elige automáticamente con una semilla aleatoria independiente de la partida (40 % despejado, 40 % atardecer y 20 % lluvia); cada 45–65 s se vuelve a sortear, pudiendo mantenerse. `L` recorre los tres estados y reinicia ese intervalo. Los cielos y las luces se interpolan en 2,4 s usando una curva seno. Las hojas y las gotas nacen en celdas fijas de 16 unidades del terreno, activando las celdas vecinas al tanque sin depender de su orientación ni de la cámara. Las partículas existentes conservan sus coordenadas de mundo hasta expirar. En tiempo seco se emiten 7–10 hojas/s con viento, turbulencia y giro; bajo lluvia, hasta 100 gotas/s, con billboards alargados. Ambos efectos comparten las 128 plazas independientes del clima; no intervienen en colisiones ni puntaje. Reiniciar limpia el sistema y vuelve a sortear el clima.
 
 ### Impactos ambientales y humo temporal
 
@@ -109,11 +109,11 @@ La defensa dura de 5 a 10 minutos. La demostración empieza con las cuatro famil
 - FixedFunction 1.2 y sus shaders provienen del [laboratorio de Jorge Palacios](https://github.com/jorge-codes/computer-graphics-usb/tree/main/ci4321-computer-graphics-i/lab/ff/v1.2).
 - El sprite del arbusto proviene de los recursos de prueba del [laboratorio de texturas](https://github.com/jorge-codes/computer-graphics-usb/blob/main/ci4321-computer-graphics-i/lab/06_texture_webgl/src/textures/bush.png).
 - El atlas de glifos y los iconos del HUD son recursos del proyecto.
-- Los cuatro sprites PNG de partículas y las máscaras SVG de las ondas y hojas se crearon para esta fase.
+- Los cuatro sprites PNG de partículas y las máscaras SVG de las ondas, hojas y lluvia se crearon para esta fase.
 - Obstáculos: `Synth-Wood_13-256x256.png` y `Synth-Stone_14-256x256.png`, del paquete Synthetic Texture Pack (CC0 1.0).
 - Metal del tanque: `Synth-Metal_13-256x256.png`, del mismo paquete de Screaming Brain Studios (CC0 1.0); adaptado a una textura gris neutral para modular el color.
 - Terreno: `Synth-Ground_08-256x256.png`, [Synthetic Texture Pack de Screaming Brain Studios](https://screamingbrainstudios.itch.io/synthetic-texture-pack), CC0 1.0.
-- Cielo diurno: `skybox-day.png`, [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.
+- Cielos diurno, atardecer y lluvia: `skybox-day.png` y `skybox-morning.png` (los dos nuevos panoramas se recolorearon para esta fase), [Skyboxes de Kenney](https://kenney.nl/assets/skyboxes), CC0 1.0; reducido a 2048 × 1024 y convertido a JPEG para el proyecto.
 
 - La disposición del campo se genera con una semilla reproducible por dificultad. Para poblar el escenario usamos ruido interpolado en 2D para modular densidades y un muestreo por rechazo con separación mínima, lo que evita distribuciones demasiado arbitrarias y mantiene una zona libre alrededor del punto de inicio y de las líneas de tiro.
 - Los blancos mantienen la forma esférica original, con acabado metálico, y el escenario incorpora tanques decorativos reutilizando la misma jerarquía del tanque principal. Los disparos de los bandos son trazadores visuales independientes del estado de la partida. El homenaje a Hornet se construyó con primitivas básicas del proyecto, sin recurrir a imágenes externas ni a un sprite 2D.

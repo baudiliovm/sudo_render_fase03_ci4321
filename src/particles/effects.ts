@@ -171,10 +171,10 @@ function demoPoint(state: GameState, height: number): Vec3 {
   ];
 }
 
-export function createBattleEffects(random = Math.random) {
+export function createBattleEffects(random = Math.random, weatherSeed = 0) {
   const system = createParticleSystem(random);
   const factions = createFactionEffects(system, random);
-  const weather = createWeather(system, random);
+  const weather = createWeather(system, random, weatherSeed);
   const between = (min: number, max: number) => min + (max - min) * random();
   let smokeClock = 0;
   let ambientClock = 0;
@@ -293,6 +293,7 @@ export function createBattleEffects(random = Math.random) {
 
   return {
     system,
+    weatherVisual: weather.visual,
 
     update(dt: number, state: GameState): boolean {
       return system.advance(dt, (step) => {
@@ -373,7 +374,7 @@ export function createBattleEffects(random = Math.random) {
         }
       } else if (family === "trail") startDemoTrail(state);
       else if (family === "swarm") demoSteering(state);
-      else if (family === "weather") weather.toggle();
+      else if (family === "weather") weather.cycle();
       return true;
     },
   };

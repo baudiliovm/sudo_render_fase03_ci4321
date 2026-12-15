@@ -74,7 +74,7 @@ export function createParticleRenderer(textures: ParticleTextures) {
       }
       const progress = age / lifetime;
       const size = initialSize * interpolate(1, preset.endScale, progress, preset.sizeEasing);
-      transform(quad.model, position, camera, size, size * preset.aspect, angle);
+      transform(quad.model, position, camera, size, size * preset.aspect, preset.sprite === "rain" ? 0.10 : angle);
       quad.texture = textures[preset.sprite ?? preset.family];
       quad.color[0] = preset.color[0];
       quad.color[1] = preset.color[1];

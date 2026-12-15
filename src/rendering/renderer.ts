@@ -1,5 +1,6 @@
 import { mat3, mat4 } from "gl-matrix";
 import { CLEAR_COLOR } from "../config/rendering";
+import type { WeatherVisual } from "../particles/weather";
 import type { SceneCamera } from "../scene/camera";
 import {
   ATTRIB,
@@ -80,6 +81,7 @@ export function createRenderer(
   let drawCalls = 0;
   let culled = 0;
   let frames = 0;
+  let previousLight = "";
 
   function drawObject(object: SceneObject): void {
     drawCalls++;
@@ -167,6 +169,7 @@ export function createRenderer(
       objects: readonly SceneObject[],
       camera: SceneCamera,
       overlay?: SceneOverlay,
+      climate?: WeatherVisual,
     ): { drawCalls: number; culled: number } {
       drawCalls = 0;
       culled = 0;
@@ -179,11 +182,24 @@ export function createRenderer(
       ff.setViewMatrix(camera.view);
       ff.setProjectionMatrix(camera.projection);
       gl.activeTexture(gl.TEXTURE0 + TEXTURE_UNIT);
+      if (climate) {
+        const lightKey = `${climate.from}:${climate.to}:${climate.mix}`;
+        if (lightKey !== previousLight) {
+          ff.setGlobalAmbient(climate.ambient);
+          ff.setLight(0, { diffuse: climate.diffuse });
+          previousLight = lightKey;
+        }
+      }
       // Sky first, with no depth writes: it can never hide world geometry.
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
       gl.disable(gl.CULL_FACE);
-      for (const object of objects) if (object.sky) drawObject(object);
+      for (const object of objects) {
+        if (!object.sky) continue;
+        if (object.transparent) gl.enable(gl.BLEND);
+        drawObject(object);
+        if (object.transparent) gl.disable(gl.BLEND);
+      }
       gl.enable(gl.CULL_FACE);
       gl.depthMask(true);
       gl.enable(gl.DEPTH_TEST);
