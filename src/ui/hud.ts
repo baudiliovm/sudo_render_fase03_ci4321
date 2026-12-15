@@ -184,7 +184,7 @@ export function createHud(
   quad(bottomX, bottomY, bottomWidth, 39 * bottomScale, HUD_COLORS.panel);
   quad(bottomX, bottomY, bottomWidth, bottomScale, HUD_COLORS.edge);
   const first = `${difficulty}  /  DISPAROS ${state.shots}  /  ${status}`;
-  const controls = "WASD  FLECHAS  C  V  123  789  R  /  EFECTOS 4 5 6 0";
+  const controls = "WASD FLECHAS C V 123 789 R / EFECTOS 4 5 6 0 / CLIMA L";
   text(
     first,
     (width - first.length * 7 * bottomScale) / 2,
