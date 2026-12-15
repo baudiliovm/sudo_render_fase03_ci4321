@@ -9,7 +9,7 @@ const { COMMANDERS } = loadTypeScript("../src/config/scene.ts");
 function snapshot(system, family) {
   const items = [];
   system.forEach(p => {
-    if (p.preset.family === family) items.push({ position: Array.from(p.position), color: Array.from(p.preset.color), age: p.age });
+    if (p.preset.family === family) items.push({ position: Array.from(p.position), color: Array.from(p.preset.color), age: p.age, size: p.initialSize });
   });
   return items;
 }
@@ -66,7 +66,8 @@ test("commander auras activate nearby, dissipate away and reset with the game", 
     state.z = COMMANDERS.z;
     effects.update(2.4, state);
     const motes = snapshot(effects.system, "swarm");
-    assert.ok(motes.length > 0 && motes.length <= 12);
+    assert.ok(motes.length >= 9 && motes.length <= 15);
+    assert.ok(motes.every(p => p.size >= 0.28 && p.size <= 0.50 && p.color[3] >= 0.90));
     assert.ok(motes.every(p => Math.hypot(p.position[0]-state.x,p.position[2]-state.z)<2));
     assert.ok(motes.some(p => p.color[0] === (side < 0 ? 0.94 : 0.25)));
     state.x = state.z = 0;

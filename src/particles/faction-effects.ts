@@ -13,13 +13,13 @@ const MAGITEK_TRAIL: ParticlePreset = { ...VOID_TRAIL, color: [0.24, 0.86, 1, 0.
 const MAGITEK_ECHO: ParticlePreset = { ...VOID_TRAIL, color: [1, 0.76, 0.22, 0.9] };
 
 const VOID_MOTE: ParticlePreset = {
-  family: "swarm", lifetime: [1.5, 2.1], size: [0.2, 0.38],
-  endScale: 0.5, sizeEasing: "sine-in-out", opacityEasing: "sine-in-out", aspect: 1,
-  color: [0.94, 0.93, 0.88, 0.78], acceleration: [0, 0, 0], spin: [-0.8, 0.8],
+  family: "swarm", lifetime: [1.5, 2.1], size: [0.28, 0.50],
+  endScale: 0.68, sizeEasing: "sine-in-out", opacityEasing: "sine-in-out", aspect: 1,
+  color: [0.94, 0.93, 0.88, 0.90], acceleration: [0, 0, 0], spin: [-0.8, 0.8],
 };
-const VOID_CRIMSON: ParticlePreset = { ...VOID_MOTE, color: [0.85, 0.12, 0.25, 0.85] };
-const MAGITEK_MOTE: ParticlePreset = { ...VOID_MOTE, color: [0.25, 0.87, 1, 0.85] };
-const MAGITEK_GOLD: ParticlePreset = { ...VOID_MOTE, color: [1, 0.79, 0.25, 0.85] };
+const VOID_CRIMSON: ParticlePreset = { ...VOID_MOTE, color: [0.85, 0.12, 0.25, 0.95] };
+const MAGITEK_MOTE: ParticlePreset = { ...VOID_MOTE, color: [0.25, 0.87, 1, 0.95] };
+const MAGITEK_GOLD: ParticlePreset = { ...VOID_MOTE, color: [1, 0.79, 0.25, 0.95] };
 const RANGE = 36;
 
 // Uses the original pools and textures; no additional particle family or asset.
@@ -32,15 +32,15 @@ export function createFactionEffects(system: ReturnType<typeof createParticleSys
     const x = faction === "void" ? -COMMANDERS.x : COMMANDERS.x;
     const z = COMMANDERS.z;
     if (!near(state, x, z)) return;
-    const center: Vec3 = [x, 1.1, z];
+    const center: Vec3 = [x, 1.3, z];
     for (let i = 0; i < 3; i++) {
       const angle = random() * 2 * Math.PI;
-      const r = 1.15 + 0.4 * random();
+      const r = 1.3 + 0.5 * random();
       const preset = faction === "void"
         ? (i === 0 ? VOID_CRIMSON : VOID_MOTE)
         : (i === 0 ? MAGITEK_GOLD : MAGITEK_MOTE);
       system.emit(preset, {
-        position: [x + r * Math.cos(angle), 0.65 + random() * 0.65, z + r * Math.sin(angle)],
+        position: [x + r * Math.cos(angle), 0.75 + random() * 1.05, z + r * Math.sin(angle)],
         velocity: [0, 0.24 + 0.1 * random(), 0],
         orbit: { center, radiansPerSecond: faction === "void" ? -1.6 : 1.6 },
       });
@@ -62,7 +62,7 @@ export function createFactionEffects(system: ReturnType<typeof createParticleSys
           system.emit(preset, { position: point, velocity: [0, 0, 0] });
         });
       }
-      if (ticks % 72 === 0) {
+      if (ticks % 60 === 0) {
         commanderAura(state, "void");
         commanderAura(state, "magitek");
       }

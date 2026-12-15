@@ -58,7 +58,7 @@ Los trazadores de los bandos y sus impactos comparten el período de siete segun
 
 ### Identidad visual de las facciones
 
-Los disparos ambientales del Vacío dejan una estela carmesí y oscura; los Magitek, una estela celeste y dorada. La trayectoria del trazador y el emisor se calcula con la misma función; las bocas de los cañones estáticos se almacenan por escenario. Cada comandante emite motas orbitales con su paleta cuando el jugador se acerca. Las estelas ambientales se muestrean a 30 Hz y las auras emiten tres motas cada 0,6 s, solo dentro de 36 unidades del jugador. Se reutilizan las familias, sprites y límites originales; el humo reactivo, las teclas de demostración y el disparo del jugador se mantienen. Para probarlo, conduce hacia los bandos y visita ambos comandantes al fondo del terreno. Todos los efectos son decorativos y se limpian al reiniciar.
+Los disparos ambientales del Vacío dejan una estela carmesí y oscura; los Magitek, una estela celeste y dorada. La trayectoria del trazador y el emisor se calcula con la misma función; las bocas de los cañones estáticos se almacenan por escenario. Cada comandante emite motas orbitales con su paleta cuando el jugador se acerca. Las estelas ambientales se muestrean a 30 Hz y las auras emiten tres motas cada 0,5 s, solo dentro de 36 unidades del jugador. Las motas tienen mayor tamaño y opacidad, y orbitan a entre 1,3 y 1,8 unidades del comandante. Se reutilizan las familias, sprites y límites originales; el humo reactivo, las teclas de demostración y el disparo del jugador se mantienen. Para probarlo, conduce hacia los bandos y visita ambos comandantes al fondo del terreno. Todos los efectos son decorativos y se limpian al reiniciar.
 
 ### Interpolaciones no lineales (punto extra)
 
