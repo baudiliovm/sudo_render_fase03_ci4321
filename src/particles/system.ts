@@ -1,5 +1,6 @@
 import { vec3, type ReadonlyVec3 } from "gl-matrix";
 import type { EasingCurve } from "./easing";
+import { steerVelocity, type KinematicSteering } from "./steering";
 
 const STEP = 1 / 120;
 const CAPACITY = 96;
@@ -30,6 +31,7 @@ export interface ParticleSpawn {
   position: ReadonlyVec3;
   velocity: ReadonlyVec3;
   orbit?: Orbit;
+  steering?: KinematicSteering;
 }
 
 export interface Particle {
@@ -46,6 +48,7 @@ interface Slot {
   position: vec3;
   velocity: vec3;
   orbit: Orbit | undefined;
+  steering: KinematicSteering | undefined;
   age: number;
   lifetime: number;
   initialSize: number;
@@ -59,6 +62,7 @@ function createSlot(): Slot {
     position: vec3.create(),
     velocity: vec3.create(),
     orbit: undefined,
+    steering: undefined,
     age: 0,
     lifetime: 0,
     initialSize: 0,
@@ -85,6 +89,7 @@ export function createParticleSystem(random = Math.random) {
       vec3.copy(slot.position, spawn.position);
       vec3.copy(slot.velocity, spawn.velocity);
       slot.orbit = spawn.orbit;
+      slot.steering = spawn.steering;
       slot.age = 0;
       slot.lifetime = sample(preset.lifetime);
       slot.initialSize = sample(preset.size);
@@ -106,12 +111,14 @@ export function createParticleSystem(random = Math.random) {
             if (slot.age >= slot.lifetime) {
               slot.preset = null;
               slot.orbit = undefined;
+              slot.steering = undefined;
               active--;
               continue;
             }
-            vec3.scaleAndAdd(slot.velocity, slot.velocity, preset.acceleration, STEP);
+            if (slot.steering) steerVelocity(slot.velocity, slot.position, slot.steering, STEP);
+            else vec3.scaleAndAdd(slot.velocity, slot.velocity, preset.acceleration, STEP);
             vec3.scaleAndAdd(slot.position, slot.position, slot.velocity, STEP);
-            if (slot.orbit) {
+            if (slot.orbit && !slot.steering) {
               const { center, radiansPerSecond } = slot.orbit;
               vec3.rotateY(slot.position, slot.position, center, radiansPerSecond * STEP);
             }
@@ -136,6 +143,7 @@ export function createParticleSystem(random = Math.random) {
         for (const slot of slots) {
           slot.preset = null;
           slot.orbit = undefined;
+          slot.steering = undefined;
         }
       }
       active = 0;

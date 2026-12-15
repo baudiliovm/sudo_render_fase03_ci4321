@@ -3,6 +3,7 @@ import { projectilePosition } from "../game/physics";
 import type { ActiveProjectile, GameEvent, GameState, Vec3 } from "../game/types";
 import { getTankTransforms } from "../scene/turret";
 import { createParticleSystem, type ParticleFamily, type ParticlePreset } from "./system";
+import type { KinematicSteering } from "./steering";
 
 const SPARKS: ParticlePreset = {
   family: "sparks",
@@ -13,6 +14,18 @@ const SPARKS: ParticlePreset = {
   color: [1, 0.83, 0.48, 0.96],
   acceleration: [0, -12, 0],
   spin: [-7, 7],
+};
+
+const TARGET_GOLD: ParticlePreset = {
+  ...SPARKS,
+  lifetime: [0.55, 1.1],
+  size: [0.38, 0.76],
+  color: [1, 0.78, 0.17, 1],
+  acceleration: [0, -6, 0],
+};
+const TARGET_WHITE: ParticlePreset = {
+  ...TARGET_GOLD,
+  color: [1, 1, 0.86, 1],
 };
 
 const SMOKE: ParticlePreset = {
@@ -62,6 +75,24 @@ const SWARM_CORE: ParticlePreset = {
   color: [1, 0.83, 1, 0.92],
 };
 
+const SEEK: ParticlePreset = {
+  ...SWARM,
+  lifetime: [2.2, 2.6],
+  size: [0.3, 0.48],
+  color: [0.39, 0.84, 1, 0.98],
+};
+const ARRIVE: ParticlePreset = {
+  ...SEEK,
+  color: [1, 0.8, 0.26, 0.98],
+};
+const STEERING_CORE: ParticlePreset = {
+  ...SWARM_CORE,
+  lifetime: [1.7, 1.7],
+  size: [0.95, 0.95],
+  endScale: 0.28,
+  color: [1, 1, 0.83, 0.96],
+};
+
 interface Trail {
   projectile: Readonly<ActiveProjectile>;
   nextSample: number;
@@ -99,13 +130,13 @@ export function createBattleEffects(random = Math.random) {
   let demoTrail: Trail | undefined;
   let demoFlightTime = 0;
 
-  function sparkBurst(point: Vec3): void {
+  function sparkBurst(point: Vec3, target = false): void {
     for (let i = 0; i < 36; i++) {
       const angle = between(0, 2 * Math.PI);
       const speed = between(2, 7);
-      system.emit(SPARKS, {
+      system.emit(target ? (i % 3 === 0 ? TARGET_WHITE : TARGET_GOLD) : SPARKS, {
         position: point,
-        velocity: [Math.cos(angle) * speed, between(2, 7), Math.sin(angle) * speed],
+        velocity: [Math.cos(angle) * speed, target ? between(-2, 6) : between(2, 7), Math.sin(angle) * speed],
       });
     }
   }
@@ -162,6 +193,30 @@ export function createBattleEffects(random = Math.random) {
     }
   }
 
+  function summonSteering(center: Vec3, kind: KinematicSteering["kind"], count: number): void {
+    const preset = kind === "seek" ? SEEK : ARRIVE;
+    const steering: KinematicSteering = { kind, target: center, maxSpeed: 3.2, timeToTarget: 0.65 };
+    system.emit(STEERING_CORE, { position: center, velocity: [0, 0, 0] });
+    for (let i = 0; i < count; i++) {
+      const angle = between(0, 2 * Math.PI);
+      const radius = between(1.2, 2.7);
+      system.emit(preset, {
+        position: [center[0] + Math.cos(angle) * radius, center[1] + between(-0.65, 0.85), center[2] + Math.sin(angle) * radius],
+        velocity: [0, 0, 0],
+        steering,
+      });
+    }
+  }
+
+  function demoSteering(state: GameState): void {
+    const [x, y, z] = demoPoint(state, 2.3);
+    const heading = state.bodyYaw + (state.cameraMode === "barrel" ? state.turretYaw : 0);
+    const rx = 2.8 * Math.cos(heading);
+    const rz = -2.8 * Math.sin(heading);
+    summonSteering([clampToGround(x - rx, 0), y, clampToGround(z - rz, 2)], "seek", 20);
+    summonSteering([clampToGround(x + rx, 0), y, clampToGround(z + rz, 2)], "arrive", 20);
+  }
+
   return {
     system,
 
@@ -197,8 +252,11 @@ export function createBattleEffects(random = Math.random) {
       if (event.kind === "hit" || event.kind === "obstacle" || event.kind === "ground") {
         if (projectileTrail) sampleTrail(projectileTrail, event.flightTime);
         projectileTrail = undefined;
-        sparkBurst(event.point);
-        if (event.kind === "hit" && event.hits === event.total) summonSwarm(event.point);
+        sparkBurst(event.point, event.kind === "hit");
+        if (event.kind === "hit") {
+          summonSteering(event.point, "arrive", 18);
+          if (event.hits === event.total) summonSwarm(event.point);
+        }
       }
     },
 
@@ -213,7 +271,7 @@ export function createBattleEffects(random = Math.random) {
           smokePuff(demoSmoke);
         }
       } else if (family === "trail") startDemoTrail(state);
-      else if (family === "swarm") summonSwarm(demoPoint(state, 2.3));
+      else if (family === "swarm") demoSteering(state);
       return true;
     },
   };

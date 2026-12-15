@@ -37,7 +37,7 @@ Abre la dirección local que muestra Vite. Para compilar, ejecuta `npm run build
 | `4`             | Lanzar una ráfaga de chispas frente al tanque                            |
 | `5`             | Activar o apagar una columna de humo cercana                            |
 | `6`             | Demostrar una estela sin disparar                                        |
-| `0`             | Invocar un enjambre violeta frente al tanque                             |
+| `0`             | Demostrar Seek (azul) y Arrive (dorado) frente al tanque                             |
 
 El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y la interfaz muestra la cámara, los aciertos y la fuerza. La bala vuelve a estar disponible después de tocar un blanco, un sólido o el suelo. En las dificultades Difícil y Extremo los blancos se desplazan mientras se juega. El campo de batalla ya no usa una disposición fija: al comenzar se genera con una semilla reproducible, ruido interpolado para concentrar vegetación y un muestreo con distancia mínima para evitar solapes incómodos. Normal usa una semilla fija. En Difícil y Extremo, la semilla cambia con cada reinicio, por lo que se reubican obstáculos, arbustos y bases de los blancos. Además se añadieron tanques estacionados de dos bandos sugeridos por color, blancos esféricos con acabado metálico y un pequeño easter egg modelado con primitivas como homenaje a Hornet. Los arbustos se orientan hacia la cámara y el tanque y la bala pueden atravesarlos. Las cajas, muros y tanques estacionados son sólidos para el chasis, la torreta, el cañón y los proyectiles del jugador. Los trazadores ambientales no interactúan con la partida. Si el centro del tanque sale del terreno, comienza una caída por gravedad y la partida se reinicia al descender 12 unidades.
 
@@ -45,16 +45,20 @@ El objetivo es acertar a los tres blancos. La cámara inicial sigue al tanque y 
 
 | Familia | Efecto en el campo de tiro |
 | --- | --- |
-| Ráfagas balísticas | Los impactos en blancos, obstáculos y suelo lanzan chispas que caen por gravedad. |
+| Ráfagas balísticas | Los impactos en obstáculos y suelo lanzan chispas; los aciertos tienen una ráfaga dorada/blanca más brillante. |
 | Fluidos y gases | Un tanque estacionado emite humo. Cada bocanada asciende, se expande y pierde opacidad. |
 | Estelas ancladas | El proyectil deja partículas azules en posiciones muestreadas de su trayectoria. Las partículas ya emitidas se disipan al concluir el disparo. |
-| Enjambres | Un núcleo violeta con luciérnagas en órbita aparece al acertar el último blanco. |
+| Enjambres | Cada acierto invoca energía dorada convergente; el último añade el núcleo violeta con luciérnagas en órbita. `0` compara dos comportamientos cinemáticos. |
 
 Las cuatro familias comparten un paso de simulación de `1/120 s` y reutilizan hasta 96 partículas por familia. Reiniciar la partida o cambiar de dificultad limpia los efectos, incluida la columna de demostración. Los controles de demostración se pueden usar sin alterar el puntaje ni consumir disparos.
 
 ### Interpolaciones no lineales (punto extra)
 
 El tamaño y la opacidad se calculan a partir de la edad normalizada de cada partícula, sin cambiar su trayectoria ni su tiempo de vida. El humo (`5`) crece con **Quad Out**, `1 - (1 - t)^2`, para expandirse rápido al nacer y más lentamente al final. Su opacidad y la de las estelas (`6` o un disparo real) usan **Sine In-Out**, `(1 - cos(pi * t)) / 2`, para suavizar la desaparición. El enjambre (`0`) también usa Sine In-Out en su tamaño. Cada preset puede escoger ambas curvas de forma independiente; los que no especifican una conservan la interpolación lineal. Las funciones usan únicamente Math.
+
+### Steering behaviors cinemáticos (punto extra)
+
+`0` muestra dos grupos simultáneos: las partículas azules ejecutan Seek (velocidad dirigida al núcleo, limitada por la velocidad máxima), y las doradas ejecutan Arrive (velocidad limitada también por la distancia restante dividida entre el tiempo de llegada). El último paso se limita para evitar sobrepasar el objetivo. La velocidad se calcula directamente en el paso fijo de 120 Hz, sin fuerzas ni dependencias adicionales. Cada acierto real utiliza Arrive; el último conserva también el enjambre orbital original. Los impactos y las demostraciones no modifican las reglas del puntaje.
 
 Los billboards esféricos se orientan hacia el ojo en las cámaras de perspectiva y hacia el eje de vista en la cámara cenital ortográfica. Los quads usan los mismos shaders de FixedFunction que la escena. Se dibujan de fondo a frente, con prueba de profundidad y sin escribir en el búfer de profundidad. Así, los sólidos ocultan las partículas que quedan detrás. La estela usa el instante de contacto que devuelve el cálculo de colisión para detener la emisión.
 
