@@ -131,6 +131,7 @@ function frame(now: number): void {
   lastTime = now;
   const particlesChanged = effects.update(dt, state);
   const gameChanged = updateGameState(state, keyboard.read(), dt, effects.onGameEvent);
+  effects.syncProjectile();
   let demoChanged = false;
   keyboard.forEachDemo((family) => {
     if (effects.demo(family, state)) demoChanged = true;

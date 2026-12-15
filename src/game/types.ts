@@ -99,7 +99,7 @@ type ImpactEvent = { point: Vec3; flightTime: number } & (
 );
 
 export type GameEvent =
-  | { kind: "fire"; power: PowerLevel; shots: number }
+  | { kind: "fire"; power: PowerLevel; shots: number; projectile: Readonly<ActiveProjectile> }
   | ImpactEvent
   | { kind: "won"; shots: number }
   | { kind: "reset"; seed: number }

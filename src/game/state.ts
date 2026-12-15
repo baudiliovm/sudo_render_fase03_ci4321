@@ -145,6 +145,7 @@ export function updateGameState(
       kind: "fire",
       power: state.powerLevel,
       shots: state.shotsFired,
+      projectile: state.projectile,
     });
     changed = true;
   }

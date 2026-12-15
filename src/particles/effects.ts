@@ -1,5 +1,6 @@
 import { GROUND } from "../config/scene";
-import type { GameEvent, GameState, Vec3 } from "../game/types";
+import { projectilePosition } from "../game/physics";
+import type { ActiveProjectile, GameEvent, GameState, Vec3 } from "../game/types";
 import { getTankTransforms } from "../scene/turret";
 import { createParticleSystem, type ParticleFamily, type ParticlePreset } from "./system";
 
@@ -25,6 +26,24 @@ const SMOKE: ParticlePreset = {
   spin: [-0.52, 0.52],
 };
 const SMOKE_INTERVAL = 1 / 9;
+
+const TRAIL: ParticlePreset = {
+  family: "trail",
+  lifetime: [0.41, 0.62],
+  size: [0.48, 0.7],
+  endScale: 1.65,
+  aspect: 1,
+  color: [0.35, 0.74, 1, 0.88],
+  acceleration: [0, 0, 0],
+  spin: [0, 0],
+};
+const TRAIL_HZ = 72;
+const DEMO_FLIGHT = 0.56;
+
+interface Trail {
+  projectile: Readonly<ActiveProjectile>;
+  nextSample: number;
+}
 
 function clampToGround(value: number, axis: 0 | 2): number {
   const center = GROUND.center[axis];
@@ -54,6 +73,9 @@ export function createBattleEffects(random = Math.random) {
   const between = (min: number, max: number) => min + (max - min) * random();
   let smokeClock = 0;
   let demoSmoke: Vec3 | undefined;
+  let projectileTrail: Trail | undefined;
+  let demoTrail: Trail | undefined;
+  let demoFlightTime = 0;
 
   function sparkBurst(point: Vec3): void {
     for (let i = 0; i < 36; i++) {
@@ -73,11 +95,44 @@ export function createBattleEffects(random = Math.random) {
     });
   }
 
+  function sampleTrail(trail: Trail, until: number): void {
+    let time = trail.nextSample / TRAIL_HZ;
+    while (time <= until) {
+      system.emit(TRAIL, {
+        position: projectilePosition(trail.projectile, time),
+        velocity: [0, 0, 0],
+      });
+      time = ++trail.nextSample / TRAIL_HZ;
+    }
+  }
+
+  function startDemoTrail(state: GameState): void {
+    const [x, y, z] = demoPoint(state, 1.6);
+    const heading = state.bodyYaw + (state.cameraMode === "barrel" ? state.turretYaw : 0);
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    demoTrail = {
+      projectile: {
+        origin: [x - 2.4 * rightX, y, z - 2.4 * rightZ],
+        velocity: [9 * rightX, 4.6, 9 * rightZ],
+        elapsed: 0,
+      },
+      nextSample: 0,
+    };
+    demoFlightTime = 0;
+    sampleTrail(demoTrail, 0);
+  }
+
   return {
     system,
 
     update(dt: number, state: GameState): boolean {
       return system.advance(dt, (step) => {
+        if (demoTrail) {
+          demoFlightTime += step;
+          sampleTrail(demoTrail, Math.min(demoFlightTime, DEMO_FLIGHT));
+          if (demoFlightTime >= DEMO_FLIGHT) demoTrail = undefined;
+        }
         smokeClock += step;
         if (smokeClock + 1e-10 < SMOKE_INTERVAL) return;
         smokeClock -= SMOKE_INTERVAL;
@@ -87,13 +142,22 @@ export function createBattleEffects(random = Math.random) {
       });
     },
 
+    syncProjectile(): void {
+      if (projectileTrail) sampleTrail(projectileTrail, projectileTrail.projectile.elapsed);
+    },
+
     onGameEvent(event: GameEvent): void {
       if (event.kind === "reset" || event.kind === "difficulty") {
         system.clear();
         smokeClock = 0;
         demoSmoke = undefined;
+        projectileTrail = undefined;
+        demoTrail = undefined;
       }
+      if (event.kind === "fire") projectileTrail = { projectile: event.projectile, nextSample: 0 };
       if (event.kind === "hit" || event.kind === "obstacle" || event.kind === "ground") {
+        if (projectileTrail) sampleTrail(projectileTrail, event.flightTime);
+        projectileTrail = undefined;
         sparkBurst(event.point);
       }
     },
@@ -108,7 +172,8 @@ export function createBattleEffects(random = Math.random) {
           demoSmoke = [x + 1.6 * Math.cos(state.bodyYaw), Math.max(0.2, y - 1.1), z - 1.6 * Math.sin(state.bodyYaw)];
           smokePuff(demoSmoke);
         }
-      } else return false;
+      } else if (family === "trail") startDemoTrail(state);
+      else return false;
       return true;
     },
   };
